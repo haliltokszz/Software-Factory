@@ -1,113 +1,109 @@
 # AI Software Factory
 
-ChronoPlan ve WhisperRoom gibi mevcut ürünleri, Eventory gibi yeni fikirleri tek çalışma düzeninde yöneten yerel Codex projesi. Amaç geliştirme yükünü ve projeler arasındaki bağlam değişimini azaltmak. Araştırma, planlama, uygulama ve inceleme rollerini Codex yürütür; yatırım, geliştirme kapsamı ve yayın kararları CTO olarak kullanıcıda kalır.
+**Birden fazla ürünü tek Codex projesinden yönet.** Factory fikirleri araştırır, onaylı kapsamı test edilebilir bir işe dönüştürür ve yayın kararın için kanıt hazırlar. Yatırım, geliştirme ve yayın kararları sende kalır.
 
-Bu repo mevcut Codex/Plus kullanımına göre hazırlanmıştır. Ayrı bir ücretli API servisi veya sürekli çalışan sunucu kurulumu içermez.
+[Hızlı başlangıç](#hızlı-başlangıç) · [İş akışı](#iş-akışı) · [Roller](#roller-ve-test-sahipliği) · [Teslim kanıtı](#teslim-kanıtı) · [Durum](#çalışma-durumu)
 
-## Codex'te nasıl başlatılır?
+## Hızlı başlangıç
 
-1. Codex'te `C:/Users/tokso/source/repos/AI-Software-Factory` klasörüne bağlı Software Factory projesini aç.
-2. Projede **yeni bir sohbet** başlat. Mevcut sohbetlerin skill listesi kurulum öncesinden kalabilir.
-3. İlk mesajı gönder:
+**Gerekenler:** Codex, Git, Node.js ve `rtk`. Repoyu klonla, ardından işletim sistemine uygun komutu çalıştır.
+
+**Windows · PowerShell**
+
+```powershell
+git clone https://github.com/haliltokszz/Software-Factory.git
+cd Software-Factory
+.\scripts\setup.ps1
+```
+
+**macOS · Linux**
+
+```sh
+git clone https://github.com/haliltokszz/Software-Factory.git
+cd Software-Factory
+sh scripts/setup.sh
+```
+
+Kurulum betiği checkout’u, repo dosyalarını ve proje kaydının yapısını kontrol eder. Matt Pocock yapılandırması repoda hazır gelir. Bağımlılık kurulumu ve izin değişiklikleri makine sahibinin denetiminde kalır. PowerShell betik çalıştırmayı engelliyorsa aynı kontrolü doğrudan `node scripts/setup.mjs` ile çalıştırabilirsin. [Makineye uyarlama rehberi](docs/agents/windows-setup.md)
+
+**Repo klasörünü Codex’te aç, yeni bir sohbet başlat ve şunu yaz:**
 
 ```text
 $factory durum
 ```
 
-Codex, [Factory skill](.agents/skills/factory/SKILL.md), [işletim kuralları](factory-policy.md), [proje kayıtları](projects.json) ve [kabul kaydını](verification/acceptance.md) okuyarak mevcut durumu, eksik yetenekleri ve sonraki insan kararını raporlar. Bu çağrı ürün kodunu değiştirmez veya worker başlatmaz. İlk durum raporu için GitHub Issue gerekmez.
+Bu komut kayıtlı projeleri, mevcut kanıtı ve bekleyen kararları gösteren salt okunur bir durum raporu verir. İlk rapor için GitHub Issue gerekmez. Skill listesinde `factory` görünmezse yeni sohbet aç veya [.agents/skills/factory/SKILL.md](.agents/skills/factory/SKILL.md) dosyasını okuyarak durum raporu vermesini iste.
 
-Skill seçicide `factory` görünmüyorsa projeyi yeniden aç veya Codex'i yeniden başlat. Klasörün `.agents/skills/factory/SKILL.md` dosyasını içerdiğini kontrol et. İlk tanılama için şu açık dosya talimatı da kullanılabilir:
+> [!IMPORTANT]
+> Farklı bir makinede yönetilen iş başlatmadan önce [proje kaydını](projects.json) ve [Codex izin profillerini](.codex/config.toml) gerçek checkout yollarına göre doğrula. Kurulum betiğinin başarısı repo hazırlığını gösterir. Yönetilen yazım ve ürün yayını için ayrı kabul gerekir.
 
-```text
-.agents/skills/factory/SKILL.md dosyasını oku ve yalnızca Factory durumunu raporla.
+## İş akışı
+
+İlk görüşmede Factory, **yeni fikri araştırmaya**, **mevcut ürün talebini kapsam incelemesine** yönlendirir. CTO kararları ilerleyen adımların sınırını belirler.
+
+```mermaid
+flowchart TD
+    idea["Yeni fikir"] --> invest["CTO 1 · Araştır ve yatırım kararı ver"]
+    product["Mevcut ürün talebi"] --> scope["CTO 2 · Geliştirme kapsamını onayla"]
+    invest -->|Devam| scope
+    scope --> native{"İzinler ve iş sahipliği doğrulandı mı?"}
+    native -->|Evet| work["Uygula ve adayı doğrula"]
+    native -->|Eksik kanıt| wait["İş bekler"]
+    work --> ship["CTO 3 · Yayın adayını değerlendir"]
+    ship -->|İnsan onayı ve yayın| observe["Sonucu ölç"]
 ```
 
-### Yeni fikir
+- **Fikirle başla.** `$factory Eventory için hedef kullanıcıyı, ihtiyacı ve talep kanıtlarını araştır.` Kullanım ve ödeme isteği için gözlem eksikse `UNKNOWN` kaydedilir. [Araştırma şablonu](templates/research.md)
+- **Mevcut ürünle başla.** `$factory ChronoPlan için mevcut davranışı incele ve bir geliştirme kapsamı öner.` Yönetilen işe geçiş için Issue, sürümlü kapsam, doğrudan onay ve doğrulama planı gerekir. [İş paketi](templates/work-package.md)
 
-```text
-$factory Eventory fikrini araştırma aşamasına al. Önce ihtiyacı,
-hedef kullanıcıyı ve kanıt eksiklerini belirleyelim.
+GitHub Issues yönetilen işin kaydıdır. Projects portföy görünümünü sağlar. Portföyde aynı anda bir geliştirme paketi ilerler. İş durduğunda aynı Issue’da aday SHA’sı, son adım ve engel saklanır. [Checkpoint](templates/checkpoint.md) · [İşletim kuralları](factory-policy.md)
+
+## Roller ve test sahipliği
+
+![Planner EARS kriterlerini hazırlar, Test Author RED ve dondurulan testleri teslim eder, Implementer aynı testlerle GREEN sağlar, Reviewer Spec ve Coding kararlarını verir.](docs/diagrams/factory-role-handoffs.svg)
+
+**Test yüzeyi Test Author’a ait.** Yeni davranış için RED, korunacak davranış için başlangıç kanıtı kaydedilir. Implementer ürün kurallarını okuyup kaydeder ve aynı testleri ürün koduyla geçirir. Reviewer, Spec ve Coding kararlarını aynı aday için verir. Coding incelemesinde Ponytail ve `code-simplification` kullanılır. [Spec ve TDD](docs/agents/spec-and-tdd.md) · [Review sözleşmesi](docs/agents/review.md) · [Diyagram kaynağı](docs/diagrams/factory-role-handoffs.html)
+
+Matt Pocock engineering skill’leri [Issue tracker](docs/agents/issue-tracker.md), [triage etiketleri](docs/agents/triage-labels.md) ve [domain kurallarını](docs/agents/domain.md) kullanır. `ready-for-agent` etiketi brief’in hazır olduğunu belirtir. Yürütme yetkisi CTO 2 ve native kontrollerle belirlenir.
+
+## Teslim kanıtı
+
+```mermaid
+flowchart TD
+    record["Recorder · Komut sonucu ve ham çıktı"] --> check{"Son zorunlu kayıt kapsama ve adaya uyuyor mu?"}
+    frozen["Onaylı kontrol ve güncel aday SHA"] --> check
+    check -->|Başarılı ve eşleşiyor| review["Bağımsız incelemeye hazır"]
+    check -->|Eksik, kirli veya başarısız| stop["Teslim bekler"]
 ```
 
-İlk çıktı sohbet içinde bir [intake taslağı](templates/intake.md) olur; eksik niyet için tek soru sorulur. Kaydedilmiş iş ve geliştirme yetkisi oluşturulmaz. Araştırma `FACT`, `INFERENCE`, `ASSUMPTION`, `UNKNOWN` ayrımını korur. Masa başı araştırma gerçek kullanım veya ödeme isteğini kanıtlamaz. Kanıtlanmayan talep `UNKNOWN` kalır; yatırım kararı kullanıcıya gelir.
+Doğrulayıcı onaylı komutu, çalışma dizinini, aday SHA’sını ve çıktı özetini kontrol eder. Koordinatör güncel checkout’u ve deneme listesinin tamlığını doğrular. Zorunlu CI veya manuel kanıt varsa ilgili sağlayıcı sonucu ya da gerçek gözlem ayrıca kayda girer. [Teslim doğrulaması](verification/delivery.md)
 
-### Mevcut ürün
+Yerel sözleşme, recorder ve teslim testlerini tek komutla çalıştır:
 
-```text
-$factory ChronoPlan'daki yeni iş talebimi değerlendir.
-Önce ilgili repo ve mevcut davranışı incele, geliştirme kapsamını hazırla.
+```sh
+node scripts/setup.mjs --verify
 ```
 
-İlk değerlendirme ve kapsam taslağı sohbet içinde hazırlanabilir. Yönetilen uygulama için GitHub Issue, sürümlü iş paketi, kapsam özeti, gerçek insan onayı ve ilgili kabul kontrolleri gerekir. Kayıtlı repoların bulunması onların geliştirmeye hazır olduğu anlamına gelmez.
+Native probe testleri ayrı yürütülür. [Probe sonuçları ve ortam sınırları](verification/acceptance.md)
 
-İlk gözetimli ürün işi için ChronoPlan landing'in mevcut Markdown davranışı değerlendirildi. Aday kapsam, repo kanıtı ve pilot önkoşulları [pilot hazırlığında](docs/agents/pilot.md).
+## Çalışma durumu
 
-## Kurulan skill ve roller
+| Bugün kullanılabilir | Canlı kullanım için doğrulama bekleyen |
+| --- | --- |
+| `$factory durum`, ilk değerlendirme, kapsam taslağı, yerel test ve teslim doğrulaması | Gerçek rol seçimi, QA ve ürün yazım izinlerinin ayrımı, görev sahipliği, Issue/PR yazımı ve zamanlanmış otomasyon |
 
-| Dosya | Görev |
-|---|---|
-| [AGENTS.md](AGENTS.md) | Repo içindeki ortak çalışma talimatları ve giriş yolu |
-| [.agents/skills/factory/SKILL.md](.agents/skills/factory/SKILL.md) | `$factory` çağrısı, durum/intake ve yönetilen iş akışı |
-| [.codex/agents/factory-planner.toml](.codex/agents/factory-planner.toml) | Araştırma, EARS spec ve CTO karar paketi |
-| [.codex/agents/factory-test-author.toml](.codex/agents/factory-test-author.toml) | Onaylı kriterlerden test, RED ve mevcut davranış kanıtı |
-| [.codex/agents/factory-implementer.toml](.codex/agents/factory-implementer.toml) | Onaylı ürün kodunu uygular ve QA testlerini çalıştırır |
-| [.codex/agents/factory-reviewer.toml](.codex/agents/factory-reviewer.toml) | Bağımsız inceleme ve kanıt denetimi |
-| [.codex/config.toml](.codex/config.toml) | Projeye özel izin profilleri ve araç kısıtları |
+İlk gözetimli pilot adayı ChronoPlan landing’in mevcut Markdown davranışı. Kapsam, gerekli ürün kanıtı ve canlı kabul koşulları pilot hazırlığında kayıtlı. [Pilot hazırlığı](docs/agents/pilot.md) · [Kabul kaydı](verification/acceptance.md) · [Heartbeat taslağı](automation/heartbeat.md)
 
-Roller ayrı sohbetlerde elle çalıştırılacak servisler değildir. Koordinatör, uygun iş paketinde rol devri yapar. Dosya tanımlarının kurulması gerçek agent çağrısı, iş sahipliği ve güvenlik kabulünü tek başına kanıtlamaz; bu kontroller [kabul kaydında](verification/acceptance.md) ayrı tutulur.
+<details>
+<summary>Dosya ve rapor rehberi</summary>
 
-Skill kendi dosyasının bulunduğu repoyu `FACTORY_ROOT` olarak çözümler. Ürün checkout'unda çalışan role bu kök açıkça aktarılır. Ürün kökü veya bootstrap klasörü otomatik varsayılmaz. Kurulum repo kapsamındadır; bütün Codex projelerine global skill eklemez.
+| Kaynak | İçerik |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) ve [Factory skill](.agents/skills/factory/SKILL.md) | Codex’in giriş noktası ve çalışma talimatları |
+| [Rol tanımları](.codex/agents) | Planner, Test Author, Implementer ve Reviewer |
+| [Şablonlar](templates) | Intake, araştırma, iş paketi, checkpoint ve yayın kararı |
+| [Spec becerileri](docs/research/2026-11-27-spec-skills.md) ve [ANEW karşılaştırması](docs/research/2026-11-07-factory-review.html) | Akışın tasarım gerekçeleri |
 
-## Üç CTO kararı
+`.agent/`, `.superpowers/`, `work/` ve `verification/runs/` yerel çalışma ve kanıt dosyaları içindir. Günlük kullanım için ana checkout’u aç. `AI-Software-Factory-bootstrap` ilk kuruluma ait ayrı bir worktree’dir.
 
-| Karar | Kullanıcının onayladığı sonuç |
-|---|---|
-| CTO 1 — Yatırım | Araştırma, kanıt eksikleri ve doğrulama yaklaşımı |
-| CTO 2 — Geliştirme | Tasarım, kapsam, kabul ölçütleri ve izin verilen değişiklikler |
-| CTO 3 — Yayın | Doğrulanmış aday, kalan riskler ve merge/yayın kararı |
-
-Akış: **Evidence → Decision → Execution → Measurement**. Aynı anda portföy genelinde tek aktif geliştirme paketi. Onaylı kapsam içindeki rutin işler tekrar plan onayı gerektirmez; kapsam veya önemli sınır değişirse insan kararı gerekir. Son merge ve yayın kullanıcıdadır.
-
-GitHub Issues yönetilen iş kaynağıdır; Projects görünüm katmanıdır. [Checkpoint](templates/checkpoint.md), aynı Issue'da sürüm, kapsam, sayaç, branch, SHA, PR ve `nextStep` bilgisini taşır. [Araştırma](templates/research.md), [iş paketi](templates/work-package.md) ve [yayın](templates/release.md) şablonları kararları kısa ve incelenebilir tutar.
-
-## Çalışan kısım ve açık sınırlar
-
-Yerel çekirdek; proje kayıtlarını, onay ve kanıt sözleşmelerini, gerçek komut kayıtlarını ve izin probe akışını içerir. Durum/intake girişi kurulumun manuel başlangıcıdır.
-
-**Gözetimsiz geliştirme henüz kabul edilmedi.** Yerel TCP/servis erişimi, gerçek agent rol seçimi, araç yüzeyi, iş sahipliği, native junction ve GitHub sınırları açık. Önceki GitHub Issue yazımı `403 — Resource not accessible by integration` döndürdü; Git push erişimi ayrı bir kanaldır. Gerçek pilot/PR, pano ve zamanlanmış devam kabulü tamamlanmadı. [Heartbeat](automation/heartbeat.md) talimatı hazır; bu dosya etkin otomasyon oluşturmaz.
-
-Onaylı Windows A politikası genel okumayı ve kimlik bilgisi ile kişisel klasörlere açık erişim yasaklarını kullanır. `.env` yasakları başlangıçta altı dizin seviyesiyle taranır. Daha derin veya sonradan oluşan dosyalar ayrıca değerlendirilir. Başka bir makinede yollar ve sınırlar yeniden doğrulanır. [Windows kurulum rehberi](docs/agents/windows-setup.md) · [Kabul kaydı](verification/acceptance.md).
-
-## Spec, TDD ve Review
-
-Matt Pocock engineering skill'leri için repo ayarları [Issue tracker](docs/agents/issue-tracker.md), [triage etiketleri](docs/agents/triage-labels.md) ve [domain kuralları](docs/agents/domain.md) dosyalarındadır. `ready-for-agent` etiketi CTO veya native yürütme onayı vermez. Domain belgeleri gerçek kararlar oluştuğunda hazırlanır.
-
-Planner, EARS kabul kriterlerini iş paketine yazar. Ayrı `factory-test-author` bu kriterlerden test üretir ve RED ya da mevcut davranış kanıtını teslim eder. Implementer ürün kurallarını okuyup kaydeder, aynı testleri çalıştırır ve ürün kodunu değiştirir. Test yüzeyini test yazarı yönetir. [Spec ve TDD sözleşmesi](docs/agents/spec-and-tdd.md).
-
-Bağımsız reviewer aynı aday için Spec ve Coding kararları verir. Coding, Ponytail ve `code-simplification` merceklerini kullanır. İki karar da aday ve kanıt özetlerine bağlanır. Yönetilen yazım ayrı native izin doğrulaması ister. [Review sözleşmesi](docs/agents/review.md) · [Spec becerileri](docs/research/2026-11-27-spec-skills.md) · [ANEW karşılaştırması](docs/research/2026-11-07-factory-review.html).
-
-## Yerel doğrulama
-
-Mevcut Node.js ve RTK kurulumu ile repo kökünde:
-
-```powershell
-rtk proxy node --test verification/contracts.test.mjs verification/record-check.test.mjs verification/validate-delivery.test.mjs
-rtk proxy node verification/contracts.mjs --registry projects.json
-rtk proxy git diff --check
-```
-
-`rtk proxy node verification/record-check.mjs --input work/check-input.json` tek onaylı komutu kaydeder. Girdi `checkId`, `issue`, `packageVersion`, `repository`, `cwd`, `args`, `outputDirectory` ve `timeoutMs` taşır. `args` RTK argümanlarıdır, örneğin `["proxy","node","--test"]`. Çıkış kodu komut sonucunu gösterir. Teslim için [kanıt doğrulama adımını](verification/delivery.md) çalıştır.
-
-Native probe ve fixture testlerini ayrı çalıştır. Windows sandbox junction oluşturmaya izin vermezse sonuç ortam engeli olarak kaydedilir. [Native kabul kaydı](verification/acceptance.md).
-
-```powershell
-rtk proxy node --test verification/native-probes.test.mjs
-```
-
-## Klasör düzeni
-
-Ana kullanım klasörü `C:/Users/tokso/source/repos/AI-Software-Factory`, GitHub reposu [haliltokszz/Software-Factory](https://github.com/haliltokszz/Software-Factory).
-
-`AI-Software-Factory-bootstrap`, aynı Git reposunun kurulum için kullanılmış ayrı worktree'sidir. İkinci uygulama veya çalışan servis değildir; günlük kullanım için ana proje yeterlidir. Kurulumun ana repo/main üzerine alınması ve GitHub'a gönderilmesi kullanıcı tarafından açıkça onaylanmıştır. Bu onay ürün yayın yetkisi oluşturmaz.
-
-`.agent/` ve `.superpowers/` yerel çalışma bağlamını, `work/` deneme/iş dosyalarını, `verification/runs/` ham doğrulama kanıtlarını tutar. Bu klasörler Git'e eklenmez. Kalıcı işletim kuralları, şablonlar ve doğrulama kaynakları Git'te tutulur.
+</details>
