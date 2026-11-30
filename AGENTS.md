@@ -9,3 +9,25 @@ Factory control files (this file, policy, registry, skills, roles, native config
 Use RTK for all shell commands. Use codebase-memory-mcp for code discovery; index missing projects first. Preserve dirty changes. No package installation, dependency upgrade, default branch push, merge, deployment or outreach without its explicit scope.
 
 Product repositories retain their own architecture and AGENTS.md. Do not infer readiness from design documents.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues in `haliltokszz/Software-Factory` own managed work; see `docs/agents/issue-tracker.md`. Factory gates and direct human provenance remain mandatory.
+
+### Triage labels
+
+Use the five canonical triage labels mapped in `docs/agents/triage-labels.md`; labels do not grant execution or release authority.
+
+### Domain docs
+
+Single-context Factory domain docs; see `docs/agents/domain.md`. Product repositories keep their own domain and architecture rules.
+
+### Independent review
+
+Apply Ponytail and code-simplification lenses in the existing read-only review, following `docs/agents/review.md`.
+
+### Spec and test ownership
+
+Use `docs/agents/spec-and-tdd.md` for EARS criteria, independent test authorship, test-surface integrity and product instruction reads before the first implementation edit.

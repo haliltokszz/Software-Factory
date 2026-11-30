@@ -135,10 +135,14 @@ export function validateReadiness(record, context) {
 export function validateEvidence(record, expected) {
   if (!object(record) || !object(expected)) return result(['evidence and expectation are required']);
   const errors=[];
-  if (!text(record.checkId) || !sameIssue(record.issue,expected.issue) || !text(record.packageVersion) || record.packageVersion!==expected.packageVersion || !repoName(record.repository) || record.repository!==expected.repository) errors.push('evidence identity mismatch');
+  if (!text(expected.checkId) || record.checkId!==expected.checkId || !sameIssue(record.issue,expected.issue) || !text(record.packageVersion) || record.packageVersion!==expected.packageVersion || !repoName(record.repository) || record.repository!==expected.repository) errors.push('evidence identity mismatch');
   if (!hash(expected.candidateSha,40) || record.beforeSha!==expected.candidateSha || record.afterSha!==expected.candidateSha) errors.push('evidence is not for the current candidate');
   if (record.exitCode!==0 || record.timedOut!==false || record.cleanBefore!==true || record.cleanAfter!==true) errors.push('check failed, timed out or checkout was dirty');
-  if (!text(record.cwd) || !argv(record.commandArgs) || !text(record.outputPath) || !hash(record.outputSha256,64) || expected.outputHashMatches!==true) errors.push('real output or command evidence missing');
+  const expectedArgs=expected.commandArgs;
+  const denseExpectedArgs=Array.isArray(expectedArgs) && Object.keys(expectedArgs).length===expectedArgs.length;
+  const validExpectedArgs=denseExpectedArgs && expectedArgs.length>1 && expectedArgs.every((arg,index)=>Object.hasOwn(expectedArgs,index) && typeof arg==='string' && !arg.includes('\0')) && expectedArgs[0]==='proxy';
+  const matchingArgs=validExpectedArgs && Array.isArray(record.commandArgs) && record.commandArgs.length===expectedArgs.length && Object.keys(record.commandArgs).length===record.commandArgs.length && record.commandArgs.every((arg,index)=>Object.hasOwn(record.commandArgs,index) && arg===expectedArgs[index]);
+  if (!text(expected.cwd) || record.cwd!==expected.cwd || !validExpectedArgs || !matchingArgs || !text(record.outputPath) || !hash(record.outputSha256,64) || expected.outputHashMatches!==true) errors.push('real output or command evidence missing');
   const start=Date.parse(record.startedAt),end=Date.parse(record.endedAt);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end<start) errors.push('invalid check timestamps');
   return result(errors);

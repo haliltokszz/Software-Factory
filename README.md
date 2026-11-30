@@ -40,14 +40,17 @@ $factory ChronoPlan'daki yeni iş talebimi değerlendir.
 
 İlk değerlendirme ve kapsam taslağı sohbet içinde hazırlanabilir. Yönetilen uygulama için GitHub Issue, sürümlü iş paketi, kapsam özeti, gerçek insan onayı ve ilgili kabul kontrolleri gerekir. Kayıtlı repoların bulunması onların geliştirmeye hazır olduğu anlamına gelmez.
 
+İlk gözetimli ürün işi için ChronoPlan landing'in mevcut Markdown davranışı değerlendirildi. Aday kapsam, repo kanıtı ve pilot önkoşulları [pilot hazırlığında](docs/agents/pilot.md).
+
 ## Kurulan skill ve roller
 
 | Dosya | Görev |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Repo içindeki ortak çalışma talimatları ve giriş yolu |
 | [.agents/skills/factory/SKILL.md](.agents/skills/factory/SKILL.md) | `$factory` çağrısı, durum/intake ve yönetilen iş akışı |
-| [.codex/agents/factory-planner.toml](.codex/agents/factory-planner.toml) | Araştırma, tasarım ve CTO karar paketi |
-| [.codex/agents/factory-implementer.toml](.codex/agents/factory-implementer.toml) | Onaylı, bağlı iş paketinin uygulama rolü; başlangıç izni salt okunur |
+| [.codex/agents/factory-planner.toml](.codex/agents/factory-planner.toml) | Araştırma, EARS spec ve CTO karar paketi |
+| [.codex/agents/factory-test-author.toml](.codex/agents/factory-test-author.toml) | Onaylı kriterlerden test, RED ve mevcut davranış kanıtı |
+| [.codex/agents/factory-implementer.toml](.codex/agents/factory-implementer.toml) | Onaylı ürün kodunu uygular ve QA testlerini çalıştırır |
 | [.codex/agents/factory-reviewer.toml](.codex/agents/factory-reviewer.toml) | Bağımsız inceleme ve kanıt denetimi |
 | [.codex/config.toml](.codex/config.toml) | Projeye özel izin profilleri ve araç kısıtları |
 
@@ -73,19 +76,33 @@ Yerel çekirdek; proje kayıtlarını, onay ve kanıt sözleşmelerini, gerçek 
 
 **Gözetimsiz geliştirme henüz kabul edilmedi.** Yerel TCP/servis erişimi, gerçek agent rol seçimi, araç yüzeyi, iş sahipliği, native junction ve GitHub sınırları açık. Önceki GitHub Issue yazımı `403 — Resource not accessible by integration` döndürdü; Git push erişimi ayrı bir kanaldır. Gerçek pilot/PR, pano ve zamanlanmış devam kabulü tamamlanmadı. [Heartbeat](automation/heartbeat.md) talimatı hazır; bu dosya etkin otomasyon oluşturmaz.
 
-Onaylı Windows A politikası genel okumayı kullanır; seçilen kimlik bilgisi ve kişisel klasörler açıkça yasaktır. Diğer yerel dosyalar okunabilir. `.env` yasakları başlangıçta altı dizin seviyesiyle taranır; daha derin veya sonradan oluşan dosyalar ayrıca değerlendirilir. Yerel yollar ve izin profilleri bu Windows makinesine göre hazırlanmıştır; başka makinede yeniden onboarding gerekir. Tarihli sonuçlar ve kalan kontroller [kabul kaydında](verification/acceptance.md) bulunur.
+Onaylı Windows A politikası genel okumayı ve kimlik bilgisi ile kişisel klasörlere açık erişim yasaklarını kullanır. `.env` yasakları başlangıçta altı dizin seviyesiyle taranır. Daha derin veya sonradan oluşan dosyalar ayrıca değerlendirilir. Başka bir makinede yollar ve sınırlar yeniden doğrulanır. [Windows kurulum rehberi](docs/agents/windows-setup.md) · [Kabul kaydı](verification/acceptance.md).
+
+## Spec, TDD ve Review
+
+Matt Pocock engineering skill'leri için repo ayarları [Issue tracker](docs/agents/issue-tracker.md), [triage etiketleri](docs/agents/triage-labels.md) ve [domain kuralları](docs/agents/domain.md) dosyalarındadır. `ready-for-agent` etiketi CTO veya native yürütme onayı vermez. Domain belgeleri gerçek kararlar oluştuğunda hazırlanır.
+
+Planner, EARS kabul kriterlerini iş paketine yazar. Ayrı `factory-test-author` bu kriterlerden test üretir ve RED ya da mevcut davranış kanıtını teslim eder. Implementer ürün kurallarını okuyup kaydeder, aynı testleri çalıştırır ve ürün kodunu değiştirir. Test yüzeyini test yazarı yönetir. [Spec ve TDD sözleşmesi](docs/agents/spec-and-tdd.md).
+
+Bağımsız reviewer aynı aday için Spec ve Coding kararları verir. Coding, Ponytail ve `code-simplification` merceklerini kullanır. İki karar da aday ve kanıt özetlerine bağlanır. Yönetilen yazım ayrı native izin doğrulaması ister. [Review sözleşmesi](docs/agents/review.md) · [Spec becerileri](docs/research/2026-11-27-spec-skills.md) · [ANEW karşılaştırması](docs/research/2026-11-07-factory-review.html).
 
 ## Yerel doğrulama
 
 Mevcut Node.js ve RTK kurulumu ile repo kökünde:
 
 ```powershell
-rtk proxy node --test verification/contracts.test.mjs verification/record-check.test.mjs verification/native-probes.test.mjs
+rtk proxy node --test verification/contracts.test.mjs verification/record-check.test.mjs verification/validate-delivery.test.mjs
 rtk proxy node verification/contracts.mjs --registry projects.json
 rtk proxy git diff --check
 ```
 
-Tek onaylı komutun gerçek kanıtı için `rtk proxy node verification/record-check.mjs --input work/check-input.json` kullanılır. Girdi `checkId`, `issue`, `packageVersion`, `repository`, `cwd`, `args`, `outputDirectory`, `timeoutMs` taşır. `args`, RTK argümanlarıdır; örneğin `["proxy","node","--test"]`. Kayıt tek başına yetki vermez. Dirty checkout veya SHA değişikliği başarısız kanıttır.
+`rtk proxy node verification/record-check.mjs --input work/check-input.json` tek onaylı komutu kaydeder. Girdi `checkId`, `issue`, `packageVersion`, `repository`, `cwd`, `args`, `outputDirectory` ve `timeoutMs` taşır. `args` RTK argümanlarıdır, örneğin `["proxy","node","--test"]`. Çıkış kodu komut sonucunu gösterir. Teslim için [kanıt doğrulama adımını](verification/delivery.md) çalıştır.
+
+Native probe ve fixture testlerini ayrı çalıştır. Windows sandbox junction oluşturmaya izin vermezse sonuç ortam engeli olarak kaydedilir. [Native kabul kaydı](verification/acceptance.md).
+
+```powershell
+rtk proxy node --test verification/native-probes.test.mjs
+```
 
 ## Klasör düzeni
 

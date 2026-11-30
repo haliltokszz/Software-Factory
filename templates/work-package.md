@@ -7,13 +7,25 @@ Freeze this completed scope file before requesting gate 2. Compute SHA256 of its
 
 Problem, expected behavior, verifiable success, exclusions:
 
+Changed behavior / Preserved behavior (observed baseline) / No observable change for a refactor:
+
 Compare 2–3 approaches; recommendation and reason:
 
 Architecture / state ownership / data flow / errors / UX states:
 
 Allowed repository-relative files/directories (no absolute paths or ..):
 
-Acceptance table: id | behavior | exact RTK argv | cwdRelative | local/ci/manual | required | failure signal
+Acceptance table: stable id (`AC-01`) | EARS requirement | scenario ids | check ids | expected result / failure signal
+
+Use [spec and TDD](../docs/agents/spec-and-tdd.md). Map changed and preserved behavior to evidence. For manual checks, record steps and artifact. State blocking questions and app/UX states as applicable.
+
+Per repo: test-author paths (tests, fixtures, snapshots, test config), implementation paths (product only), and applicable product instruction paths with raw SHA256. Keep the write surfaces disjoint. Record test identifiers and RED/baseline artifacts in the post-approval checkpoint, outside the frozen scope.
+
+Freeze one `factory-checks` block below. Replace the empty list with exact WorkRecord `checks` entries (`id`, `repoId`, `args`, `cwdRelative`, `acceptanceId`, `kind`, `required`). Verify it matches the table. Keep the block unchanged after CTO 2.
+
+```factory-checks
+[]
+```
 
 Dependencies / access / release trigger / rollback constraints:
 

@@ -21,3 +21,11 @@ worktrees: {repoId,path,branch,headSha}; prRefs: actual URLs. Resume compares th
 Notification key: repository#number|packageVersion|event|candidateSetHash-or-none. Hash candidate JSON sorted by repoId. Preserve key between wakeups, do not repeatedly notify the same pending decision.
 
 Metrics, each with evidence or UNKNOWN: CTO/outside-gate/manual-transfer counts; started/verified-PR timestamps and waits; first check/repairs/escaped defect; heavy tasks/quota interruption/visible consumption; research decision/product target/observed outcome.
+
+## Spec and TDD evidence
+
+Spec version/hash, acceptance and scenario IDs, role/task references, applicable product instruction paths and SHA256, test manifest (membership and contents), RED/baseline artifacts and exact candidate GREEN evidence:
+
+Latest check record ledger in observed order, per required check; local verification output and candidate-bound CI/manual observations:
+
+Spec and Coding decisions, report paths/SHA256 and exact candidate set:

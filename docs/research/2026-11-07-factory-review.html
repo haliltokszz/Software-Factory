@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Factory — ANEW karşılaştırması ve Review iyileştirmesi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    :root { --paper:#f5f5f5; --paper-2:#ececec; --ink:#2d3142; --muted:#4f5d75; --soft:#5a6580; --accent:#bf4520; --tint:rgba(191,69,32,.08); --link:#2e5aa8; --rule:rgba(45,49,66,.12); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:"Geist",system-ui,sans-serif; line-height:1.65; }
+    main { max-width:1104px; padding:48px 40px 64px; margin:auto; min-width:0; }
+    h1,h2,.callout { font-family:"Instrument Serif",Georgia,serif; font-weight:400; }
+    h1 { font-size:44px; line-height:1.12; max-width:780px; margin:16px 0 24px; }
+    h2 { font-size:32px; line-height:1.2; margin:0 0 20px; }
+    h3 { font-size:18px; margin:24px 0 8px; }
+    p { max-width:900px; margin:12px 0; }
+    a { color:var(--link); text-underline-offset:3px; overflow-wrap:anywhere; }
+    code,pre,.eyebrow,.tag,.meta { font-family:"Geist Mono",ui-monospace,monospace; }
+    code { font-size:.88em; overflow-wrap:anywhere; }
+    .eyebrow { color:var(--muted); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+    .lede { font-size:19px; max-width:860px; }
+    .callout { font-size:23px; font-style:italic; border-left:3px solid var(--accent); padding:4px 0 4px 20px; margin:28px 0; }
+    .intro-grid { display:grid; grid-template-columns:1.4fr 1fr; gap:24px; margin:32px 0; }
+    .summary { border:1px solid var(--rule); border-radius:6px; padding:20px 24px; background:#fff; min-width:0; }
+    .summary p { margin-bottom:0; }
+    .meta { font-size:11px; color:var(--muted); }
+    section { margin-top:56px; padding-top:28px; border-top:1px solid var(--rule); }
+    .tag { display:inline-block; border:1px solid var(--rule); font-size:10px; padding:2px 6px; margin-right:8px; vertical-align:middle; border-radius:2px; }
+    .focus { border-color:var(--accent); color:var(--accent); }
+    .diagram-container { width:100%; overflow-x:auto; max-width:100%; min-width:0; }
+    svg { display:block; width:100%; min-width:960px; height:auto; }
+    svg .node-name { font-family:"Geist",system-ui,sans-serif; font-size:16px; font-weight:600; fill:#2d3142; }
+    svg .sub { font-family:"Geist",system-ui,sans-serif; font-size:13px; fill:#4f5d75; }
+    svg .technical { font-family:"Geist Mono",ui-monospace,monospace; font-size:11px; fill:#4f5d75; }
+    svg .type { font-family:"Geist Mono",ui-monospace,monospace; font-size:10px; font-weight:500; letter-spacing:1px; fill:#4f5d75; }
+    svg .arrow-label { font-family:"Geist Mono",ui-monospace,monospace; font-size:10px; fill:#4f5d75; }
+    figcaption { font-size:13px; color:var(--muted); max-width:900px; margin:12px 0 0; }
+    figure { margin:24px 0; min-width:0; max-width:100%; }
+    .table-wrap { width:100%; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th { text-align:left; font-size:12px; color:var(--muted); font-weight:600; }
+    td,th { border-bottom:1px solid var(--rule); padding:14px 16px 14px 0; vertical-align:top; }
+    td:first-child { font-weight:600; min-width:120px; }
+    .finding { display:grid; grid-template-columns:88px minmax(0,1fr); gap:20px; margin:28px 0; }
+    .finding h3 { margin-top:0; }
+    .finding-id { font-family:"Geist Mono",ui-monospace,monospace; font-size:12px; padding-top:4px; }
+    .finding p { margin:6px 0; }
+    .source-list { padding-left:20px; }
+    .source-list li { margin:10px 0; }
+    details { margin:20px 0; border:1px solid var(--rule); padding:16px 20px; border-radius:6px; }
+    summary { cursor:pointer; font-weight:600; }
+    pre { padding:16px; font-size:12px; line-height:1.6; overflow-x:auto; background:var(--paper-2); }
+    .note { color:var(--muted); font-size:13px; }
+    .next { background:var(--tint); padding:24px; border:1px solid var(--accent); border-radius:6px; }
+    footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--rule); font-size:12px; color:var(--muted); }
+    @media (max-width:720px) {
+      main { padding:28px 20px 40px; } h1 { font-size:34px; } h2 { font-size:28px; }
+      .intro-grid { grid-template-columns:1fr; gap:16px; } .finding { grid-template-columns:1fr; gap:4px; }
+    }
+    @media print {
+      main { max-width:none; padding:12px; } .diagram-container { overflow-x:visible; }
+      svg { width:100%; min-width:0; } .table-wrap,pre { overflow:visible; } details { break-inside:avoid; }
+      .intro-grid { grid-template-columns:1.4fr 1fr; } section { margin-top:28px; } a { color:var(--ink); }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">AI Software Factory · araştırma ve uygulama · 7 Kasım 2026</div>
+    <h1>Daha az karmaşıklık,<br>daha açık kanıt.</h1>
+    <p class="lede">ANEW karşılaştırması, Matt Pocock repo kurulumu ve bağımsız Review akışının iyileştirilmesi. Üç CTO kararı ve mevcut güvenlik sınırları korunuyor.</p>
+    <p class="callout">En büyük kazanım, agent sayısından önce işin neyi değiştirdiğini ve neyi koruduğunu kanıtlayabilmek.</p>
+    <div class="intro-grid">
+      <div class="summary">
+        <span class="eyebrow">Uygulanan</span>
+        <p>Matt Pocock skill'lerinin bu repoyu okuyacağı ayarlar hazır. Mevcut reviewer'a <strong>Ponytail + code-simplification</strong> mercekleri bağlandı. İş paketi şablonu değişen ve korunacak davranışı birlikte istiyor.</p>
+      </div>
+      <div class="summary">
+        <span class="eyebrow">Ayrı tutulacak</span>
+        <p>Bu, talimat ve repo yapılandırmasıdır. Gözetimsiz worker kabulü, Issue/PR yazım testi, CI ve dal koruması aynı şey değildir. Açık kalan işler aşağıda kanıtlarıyla listeleniyor.</p>
+      </div>
+    </div>
+    <p class="meta">Karşılaştırma: ANEW v1.24.1 · <a href="https://github.com/engindemirog/ai-native-engineering-workspace/tree/1f51d1855cbe873b500cff3885aa529a0d387957">1f51d18</a> · Factory başlangıcı: ae39d6e · Kullanıcı taslak onayı: 7 Kasım 2026</p>
+  </header>
+
+  <section id="controls">
+    <div class="eyebrow">01 / Kontrol haritası</div>
+    <h2>Kurallar nerede tutuluyor?</h2>
+    <p><strong>Yazılı</strong>, agent talimatıdır. <strong>Doğrulanan</strong>, bir kontrolün sapmayı yakalayabildiğini gösterir. <strong>Engellenen</strong>, platformun eylemi gerçekten reddetmesidir. ANEW'nin bu ayrımı görünür kılması değerli; bizdeki tarihli native sonuçlar da kendi kapsamlarıyla okunmalı.</p>
+    <figure>
+      <div class="diagram-container">
+        <svg viewBox="0 0 960 600" role="img" aria-labelledby="factory-controls-title factory-controls-desc">
+          <title id="factory-controls-title">Factory kontrol katmanları</title>
+          <desc id="factory-controls-desc">Zaman sırası oluşturmadan beş kontrol yüzeyindeki mevcut kurallar, yeni Review talimatları ve açık CI ile native kabul eksikleri gösterilir.</desc>
+          <defs>
+            <marker id="controls-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#4f5d75"/></marker>
+            <marker id="controls-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#bf4520"/></marker>
+            <marker id="controls-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#2e5aa8"/></marker>
+          </defs>
+          <rect width="960" height="600" fill="#f5f5f5"/>
+          <text x="112" y="48" class="type">YÜZEY</text>
+          <text x="312" y="48" class="type">KONTROLLER · SORUMLU</text>
+          <text x="816" y="48" class="type">DURUM</text>
+          <g>
+            <rect x="112" y="80" width="800" height="72" rx="6" fill="#fff" stroke="#4f5d75"/>
+            <text x="132" y="108" class="node-name">01 · İnsan kararı</text><text x="132" y="132" class="technical">SCOPE / RELEASE</text>
+            <text x="312" y="108" class="sub">CTO 1 / 2 / 3 · insan mesajı + kapsam hash'i</text>
+            <text x="312" y="132" class="sub">Sözleşme ve saf test var; kimlik kaydı tek başına yetki değil.</text>
+            <text x="816" y="120" class="technical">KISMİ KANIT</text>
+          </g>
+          <g>
+            <rect x="112" y="168" width="800" height="72" rx="6" fill="#ececec" stroke="#4f5d75"/>
+            <text x="132" y="196" class="node-name">02 · Repo bağlamı</text><text x="132" y="220" class="technical">AUTHORING</text>
+            <text x="312" y="196" class="sub">Matt ayarları · GitHub hedefi · domain tüketim kuralları</text>
+            <text x="312" y="220" class="sub">Coordinator okur; etiketler CTO/native kapılarını atlatmaz.</text>
+            <text x="816" y="208" class="technical">UYGULANDI</text>
+          </g>
+          <g>
+            <rect x="112" y="256" width="800" height="72" rx="6" fill="#f3e7e3" stroke="#bf4520" stroke-width="1.5"/>
+            <text x="132" y="284" class="node-name">03 · Review</text><text x="132" y="308" class="technical">REVIEW</text>
+            <text x="312" y="284" class="sub">Bağımsız reviewer · Ponytail + code-simplification</text>
+            <text x="312" y="308" class="sub">Somut bulgu üretir; kod yazamaz veya kapsam onaylayamaz.</text>
+            <text x="816" y="296" class="technical">TALİMAT</text>
+          </g>
+          <g>
+            <rect x="112" y="344" width="800" height="72" rx="6" fill="#ececec" stroke="#4f5d75"/>
+            <text x="132" y="372" class="node-name">04 · Kanıt kapısı</text><text x="132" y="396" class="technical">VERIFY / MERGE</text>
+            <text x="312" y="372" class="sub">Yerel çekirdek testler · registry · aday/çıktı kaydı</text>
+            <text x="312" y="396" class="sub">Repo CI workflow'u yok; kanıt eşleştirme boşluğu açık.</text>
+            <text x="816" y="384" class="technical">EKSİK</text>
+          </g>
+          <g>
+            <rect x="112" y="432" width="800" height="72" rx="6" fill="#fff" stroke="#4f5d75"/>
+            <text x="132" y="460" class="node-name">05 · Yürütme</text><text x="132" y="484" class="technical">BEFORE WRITE</text>
+            <text x="312" y="460" class="sub">Native izinler · portföy WIP · GitHub korumaları</text>
+            <text x="312" y="484" class="sub">Gözetimsiz kabul açık; main korumasız. Talimat bunu çözmez.</text>
+            <text x="816" y="472" class="technical">KABUL AÇIK</text>
+          </g>
+          <line x1="112" y1="540" x2="912" y2="540" stroke="#bfc0c0"/>
+          <rect x="112" y="560" width="12" height="12" fill="#f3e7e3" stroke="#bf4520"/>
+          <text x="136" y="572" class="sub">Yeni Review odağı</text>
+          <rect x="368" y="560" width="12" height="12" fill="#ececec" stroke="#4f5d75"/>
+          <text x="392" y="572" class="sub">Mevcut / tamamlanacak kontrol yüzeyi</text>
+        </svg>
+      </div>
+      <figcaption>Governance / control catalog → Layer Stack, doc-inline 960 × 600. Katmanlar zaman sırası değildir: native kontroller ve portföy WIP gözlemi yazımdan önce zorunludur. Durumlar farklı mekanizmaları ayırır; tek bir genel “Factory hazır” puanı üretmez. Yeni kuralların tamamı native enforcement değildir.</figcaption>
+    </figure>
+  </section>
+
+  <section id="comparison">
+    <div class="eyebrow">02 / Karşılaştırma</div>
+    <h2>ANEW'den ne alıyoruz?</h2>
+    <p>ANEW, niyetten merge'e uzanan bir mühendislik çalışma düzeni. Bootstrap, spec/plan, ayrı reviewer/QA, toparlanma yönergeleri ve kontrol script'leri birlikte tasarlanmış. Ürün talebini doğrulama, portföy WIP ve release/deploy kendi kapsamı dışında; Factory bunları da yönetmeyi hedefliyor.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Konu</th><th>ANEW kaynağı</th><th>Factory kararı</th></tr></thead>
+        <tbody>
+          <tr><td>Kapsam ve onay</td><td>Spec/plan durumları; plan dosyasında isim/tarih. Kim onayladı konusu kendisinde de yalnızca Documented.</td><td>Doğrudan insan mesajı + Issue/sürüm/hash bağını koru. Yeni rutin plan/triage onayları ekleme; CTO 2 mevcut kapsam içindeki detay planı zaten kapsıyor. <a href="#source-approval">Kaynak</a></td></tr>
+          <tr><td>Mevcut davranışı değiştirme</td><td>Mini-spec, Changed behavior ve gözlenen Preserved behavior kriterlerini birlikte tutuyor.</td><td><strong>Uygulandı:</strong> gelecekte doldurulacak iş paketi şablonuna bu ayrım ve her ikisi için kanıt beklentisi eklendi. Frozen paketler değişmedi. <a href="#source-mini">Kaynak</a></td></tr>
+          <tr><td>Bağımsız inceleme</td><td>Spec + diff + test haritası; doğruluk/güvenlik/kenarlar/testler/bakım; “clean” geçerli bir sonuç.</td><td><strong>Uygulandı:</strong> tek reviewer içinde Ponytail lean ve davranışı koruyan sadeleştirme mercekleri; bulgu kotası ve otomatik refactor yok. <a href="#source-review">Kaynak</a></td></tr>
+          <tr><td>Kontrolün gerçek gücü</td><td>Documented / Validated / Enforced tablosu; tool'a göre farklı seviye ve açık eksik.</td><td>Bu raporda mekanizma ve kapsam ayrı. Tarihli sandbox testlerini bütün araçların çalıştığına genelleme. <a href="#source-levels">Kaynak</a></td></tr>
+          <tr><td>Tek doğrulama sözleşmesi</td><td>scripts/check, doctor --strict, selftest ve CI; full kanıt, fast yalnızca iç döngü. Aynı SHA'nın güncel kanıtı tekrar çalıştırılmıyor.</td><td>Mevcut RTK/Node doğrulayıcılarını kullan. Sonraki dilimde Windows uyumlu tek giriş ve CI kur; Bash script'lerini doğrudan taşımak yeni runtime varsayımı getirir. <a href="#source-check">Kaynak</a></td></tr>
+          <tr><td>Bulgu ve toparlanma</td><td>Real/noise/defer/investigate kararları; R-01…R-13; sınırlı fix turları.</td><td><strong>Uygulandı:</strong> Review çıktısında fixed/rejected/deferred/investigation disposition. Bizim kalıcı iki repair / bir infra retry sınırımız devam eder. 13 yeni akış dosyası eklemek gerekmiyor. <a href="#source-recovery">Kaynak</a></td></tr>
+          <tr><td>Kanıtın saklanması</td><td>Yeniden üretilebilir çıktıyı dosyalamak yerine test/komut/CI bağlantısı; tek seferlik görsel PR'da.</td><td>Git'e ham log/clone koyma fikrini koru. Bizim ignored komut çıktısı + SHA256 denetim ihtiyacını kaldırma. İnceleme cache'i .agent altında ignored; süreç kanıtı diye yayınlanmıyor. <a href="#source-evidence">Kaynak</a></td></tr>
+          <tr><td>UI ve erişilebilirlik</td><td>Spec'te akış, boş/yükleniyor/hata/başarı/yetkisiz durumları; her kriter için uygun kanıt ve UI ekran görüntüsü.</td><td>İş paketindeki UX states alanını bu doğrultuda doldur. Her UI kriteri için pahalı e2e eklemek yerine en ucuz davranış kanıtını seç. <a href="#source-testing">Kaynak</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Doğrudan taşımadıklarımız</h3>
+    <p>ANEW'nin ek spec/plan/triage insan kapıları bizim CTO modeline aynen eklenmedi. “Evidence dosyası hiç tutulmaz” kuralı mevcut çıktı hash'leme mekanizmamızın yerine geçmedi. Codex adapter'ının “no read-only reviewer … here” ifadesi kendi adapter kapsamıyla okundu; mevcut Factory native profillerini kaldırmak için gerekçe sayılmadı. <a href="#source-adapter">Adapter kaynağı</a></p>
+    <p class="note">ANEW'nin check/doctor/selftest kodu ve CI tanımı statik incelendi. Upstream script'leri burada çalıştırılmadı; pilot dokümanlarındaki başarı iddiaları bağımsız yeniden doğrulanmış sonuç olarak sunulmuyor.</p>
+  </section>
+
+  <section id="review-flow">
+    <div class="eyebrow">03 / Uygulanan Review sözleşmesi</div>
+    <h2>Sadeleştirme, aynı bağımsız incelemenin içinde.</h2>
+    <p>Önce doğru ve güvenli davranış; sonra gereksiz karmaşıklık. Ponytail “bu kod gerekli mi, mevcut bir yetenek yeter mi?” diye sorar. Code-simplification “aynı davranışı daha açık ifade edebilir miyiz?” diye bakar. Reviewer öneri üretir; değişiklik uygun kapsam ve doğrulamayla implementer'a döner.</p>
+    <figure>
+      <div class="diagram-container">
+        <svg viewBox="0 0 960 600" role="img" aria-labelledby="factory-review-flow-title factory-review-flow-desc">
+          <title id="factory-review-flow-title">Bağımsız Review ve sadeleştirme akışı</title>
+          <desc id="factory-review-flow-desc">Aynı salt okunur reviewer doğruluk ve iki sadelik merceğini kullanır, somut bulgu varsa düzeltme yoluna döner, temiz sonuç ise diğer zorunlu kapıları kaldırmaz.</desc>
+          <defs>
+            <marker id="review-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#4f5d75"/></marker>
+            <marker id="review-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#bf4520"/></marker>
+            <marker id="review-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#2e5aa8"/></marker>
+          </defs>
+          <rect width="960" height="600" fill="#f5f5f5"/>
+          <text x="32" y="48" class="type">TEK REVIEWER · AYNI ADAY · SALT OKUNUR</text>
+          <path d="M224 144 H280" stroke="#4f5d75" stroke-width="1.5" fill="none" marker-end="url(#review-arrow)"/>
+          <path d="M408 192 V240" stroke="#4f5d75" stroke-width="1.5" fill="none" marker-end="url(#review-arrow)"/>
+          <path d="M536 288 H628" stroke="#4f5d75" stroke-width="1.5" fill="none" marker-end="url(#review-arrow)"/>
+          <path d="M712 224 V176" stroke="#4f5d75" stroke-width="1.5" fill="none" marker-end="url(#review-arrow)"/>
+          <path d="M712 352 V416" stroke="#4f5d75" stroke-width="1.5" fill="none" marker-end="url(#review-arrow)"/>
+          <path d="M608 456 H536" stroke="#4f5d75" stroke-width="1.5" fill="none" marker-end="url(#review-arrow)"/>
+          <path d="M280 456 H32 Q24 456 24 448 V72 Q24 64 32 64 H400 Q408 64 408 72 V96" stroke="#4f5d75" stroke-dasharray="5 4" stroke-width="1.5" fill="none" marker-end="url(#review-arrow)"/>
+          <rect x="720" y="192" width="56" height="20" fill="#f5f5f5"/><text x="748" y="206" text-anchor="middle" class="arrow-label">HAYIR</text>
+          <rect x="720" y="376" width="48" height="20" fill="#f5f5f5"/><text x="744" y="390" text-anchor="middle" class="arrow-label">EVET</text>
+          <rect x="548" y="426" width="48" height="20" fill="#f5f5f5"/><text x="572" y="440" text-anchor="middle" class="arrow-label">DÜZELT</text>
+          <g>
+            <rect x="32" y="96" width="192" height="96" rx="6" fill="#fff" stroke="#4f5d75"/>
+            <text x="48" y="124" class="type">GİRDİ</text><text x="48" y="152" class="node-name">Onaylı kapsam</text><text x="48" y="176" class="sub">diff + aday + kanıt</text>
+          </g>
+          <g>
+            <rect x="280" y="96" width="256" height="96" rx="6" fill="#fff" stroke="#4f5d75"/>
+            <text x="296" y="124" class="type">İNCELEME</text><text x="296" y="152" class="node-name">Doğruluk ve güvenlik</text><text x="296" y="176" class="sub">Kenarlar · testler · korunan davranış</text>
+          </g>
+          <g>
+            <rect x="280" y="240" width="256" height="96" rx="6" fill="#f3e7e3" stroke="#bf4520" stroke-width="1.5"/>
+            <text x="296" y="268" class="type">İKİ MERCEK</text><text x="296" y="296" class="node-name">Ponytail + sadeleştirme</text><text x="296" y="320" class="sub">Gereklilik · açıklık · aynı davranış</text>
+          </g>
+          <g>
+            <polygon points="712,224 796,288 712,352 628,288" fill="#fff" stroke="#4f5d75"/>
+            <text x="712" y="284" text-anchor="middle" class="node-name">Somut bulgu</text><text x="712" y="308" text-anchor="middle" class="sub">var mı?</text>
+          </g>
+          <g>
+            <rect x="608" y="96" width="224" height="80" rx="10" fill="#ececec" stroke="#4f5d75"/>
+            <text x="624" y="128" class="node-name">Review temiz</text><text x="624" y="156" class="sub">Diğer zorunlu kapılar devam eder.</text>
+          </g>
+          <g>
+            <rect x="608" y="416" width="224" height="80" rx="6" fill="#fff" stroke="#4f5d75"/>
+            <text x="624" y="448" class="node-name">Bulgu + karar kaydı</text><text x="624" y="476" class="sub">Düzelt · reddet · ertele · araştır</text>
+          </g>
+          <g>
+            <rect x="280" y="416" width="256" height="80" rx="6" fill="#fff" stroke="#4f5d75"/>
+            <text x="296" y="448" class="node-name">Implementer düzeltir</text><text x="296" y="476" class="sub">Onaylı kapsam · repair ≤ 2</text>
+          </g>
+          <line x1="32" y1="540" x2="912" y2="540" stroke="#bfc0c0"/>
+          <rect x="32" y="560" width="12" height="12" fill="#fff" stroke="#4f5d75"/><text x="56" y="572" class="sub">Adım</text>
+          <polygon points="176,560 184,566 176,572 168,566" fill="#fff" stroke="#4f5d75"/><text x="200" y="572" class="sub">Karar</text>
+          <rect x="296" y="560" width="16" height="12" rx="4" fill="#ececec" stroke="#4f5d75"/><text x="328" y="572" class="sub">Sonuç</text>
+          <rect x="440" y="560" width="12" height="12" fill="#f3e7e3" stroke="#bf4520"/><text x="464" y="572" class="sub">İki mercek</text>
+          <line x1="632" y1="566" x2="672" y2="566" stroke="#4f5d75" stroke-dasharray="5 4"/><text x="688" y="572" class="sub">Düzeltme dönüşü</text>
+        </svg>
+      </div>
+      <figcaption>Flowchart, doc-inline 960 × 600. Reddedilen/ertelenen opsiyonel öneriler otomatik düzeltmeye gitmez. Yeni kapsam gerektiren sadeleştirme ayrı iş olur; tekrarlar mevcut kalıcı repair bütçesini aşamaz.</figcaption>
+    </figure>
+    <p>Kalıcı sözleşme: <a href="../agents/review.md">docs/agents/review.md</a>. Bulgu; öncelik, kategori, dosya:satır, somut tetikleyici/kanıt, atlanırsa sonuç, en küçük öneri ve doğrulama taşır. Handoff ayrıca gerçekten okunan skill'leri <code>skillsRead</code> içinde belirtir. Erişilemeyen plugin kaynağı gizlenmez ve onu yüklemek için izin genişletilmez.</p>
+    <p class="note">İnceleme bağımsızlığı ve kod yazma yasağı, skill'lerdeki genel refactor/commit örneklerinden üstündür. Kritik validation, auth, hata davranışı veya erişilebilirlik “az satır” için kaldırılmaz.</p>
+  </section>
+
+  <section id="findings">
+    <div class="eyebrow">04 / Açık işler</div>
+    <h2>Öncelikli eksikler ve düzeltme sınırı</h2>
+    <div class="finding" id="finding-f1">
+      <div class="finding-id">F1 · P1<br><span class="tag focus">REPRO</span></div>
+      <div>
+        <h3>Kanıtın hangi onaylı komuta ait olduğu tam karşılaştırılmıyor.</h3>
+        <p><strong>FACT:</strong> <a href="../../verification/contracts.mjs">validateEvidence</a>, <code>checkId</code>'nin dolu, cwd'nin metin ve argv'nin geçerli RTK biçiminde olmasını kontrol ediyor; onaylı beklenen değerlerle eşitliğini kontrol etmiyor. Doğru Issue/sürüm/repo/SHA ve başarılı çıktı metadata'sına farklı checkId/cwd/argv ekleyen saf çağrı <code>ok: true</code> döndürdü.</p>
+        <p><strong>Etkisi:</strong> Bu sonucu tek başına required-check geçişi sayan bir caller, yanlış komutun kanıtını kabul edebilir. Şu an çalışan üretim worker'ında istismar gösterilmedi; policy ayrıca caller karşılaştırmasını istiyor. Mevcut testler bu alanların eşitliğini kapsamıyor.</p>
+        <p><strong>Öneri:</strong> Tek bir güvenilir karşılaştırma noktası seç; beklenen check kimliği, canonical cwd ve argv'yi onaylı paketten bağla. Her alan için failing regression ve olumlu örnek ekle. Bu bir sözleşme/güven sınırı kararıdır; mevcut paket dışında bırakıldı.</p>
+        <p class="note">Yerel tekrar: <code>rtk proxy node .agent/repro/evidence-mismatch.mjs</code>. Bu script yalnızca saf validator'ı çağırır; içindeki örnek komutu çalıştırmaz. <a href="#source-local-evidence">Kaynak</a></p>
+      </div>
+    </div>
+    <div class="finding" id="finding-f2">
+      <div class="finding-id">F2 · P1<br><span class="tag">FACT</span></div>
+      <div>
+        <h3>Factory'nin CI ve ana dal kapısı eksik.</h3>
+        <p><strong>FACT:</strong> Yerel kaynakta <code>.github/</code> yok. 7 Kasım GitHub API sorgusu <code>main.protected = false</code> döndürdü. Bu sorgu bütün kuruluş/ruleset politikasının incelemesi değildir.</p>
+        <p><strong>Etkisi:</strong> Mevcut yerel test komutları, bu repo tarafından sağlanan her-PR kontrolü ve zorunlu merge kapısı oluşturmuyor. Yerelde yeşil görmek tek başına ortak dalı korumaz.</p>
+        <p><strong>Öneri:</strong> Sonraki bağımsız dilimde mevcut üç Node test dosyası ve registry kontrolünü tek CI girişine bağla; dal/ruleset ve bypass aktörlerini birlikte değerlendir. Actions/dependency seçimleri ile repo ayar değişiklikleri ayrıca görünür onay ister.</p>
+      </div>
+    </div>
+    <div class="finding" id="finding-f3">
+      <div class="finding-id">F3 · P1<br><span class="tag">FACT</span></div>
+      <div>
+        <h3>Kayıtlı beş ürün reposunun onboarding'i henüz doğrulanmamış.</h3>
+        <p><strong>FACT:</strong> <a href="../../projects.json">projects.json</a> içinde beş existing-product repo için access <code>unverified</code>, branch <code>null</code> ve verificationCommands boş. Bu durum yapısal registry doğrulamasından geçebilir; Ready yetkisi vermez ve readiness kontrolü bunları engeller.</p>
+        <p><strong>Öneri:</strong> Bir pilot repo seç; branch, erişim, release trigger, required check, çalışma ortamı ve rollback'i gerçek gözlemle doldur. Yeni agent eklemek onboarding'i tamamlamaz. Native role/ownership/tool/junction/loopback ve pilot kabulü ayrı kanıt olarak tutulmalı.</p>
+      </div>
+    </div>
+    <div class="finding" id="finding-f4">
+      <div class="finding-id">F4 · P2<br><span class="tag">FACT</span></div>
+      <div>
+        <h3>Temel design kaynağı repo dışında.</h3>
+        <p><strong>FACT:</strong> <a href="../../factory-policy.md">factory-policy.md:47</a> onaylı tasarımı mutlak bir Documents yoluna ve SHA256'ya bağlıyor. Kaynağın bu repo içindeki sürümlü kopyası yok. Yeni clone ve mevcut Documents-deny profili altında aynı tasarımın okunabilir olduğu varsayılamaz.</p>
+        <p><strong>Öneri:</strong> İnsan onaylı kalıcı kararları proje içine, geçmiş kaynağı/hash'i koruyan kısa bir ADR veya tasarım kaydı olarak al. Yerel runtime planlarını Git'e taşımak çözüm değildir. Orijinal dış dosya bu incelemede yeniden okunmadı.</p>
+      </div>
+    </div>
+    <div class="finding" id="finding-f5">
+      <div class="finding-id">F5 · P2<br><span class="tag">TARİHLİ</span></div>
+      <div>
+        <h3>Yükleme kanıtı ile çalışan Factory kabulünü ayrı tutmalıyız.</h3>
+        <p><strong>FACT:</strong> <a href="../../verification/acceptance.md">Kabul kaydı</a> 5–11 Ekim'in komut-sandbox ve skill keşif sonuçlarını, başarısız/desteklenmeyen sınırları tarihli olarak tutuyor. Bugünkü talimat değişiklikleri bu kontrolleri yeniden geçirmiş sayılmaz.</p>
+        <p><strong>Öneri:</strong> Kontrollü bir sonraki dilimde güncel istemci ve tam job-bound rol için kabul matrisini yenile. Gözetimsiz çalışmayı yalnızca okunmuş yönerge, etiket veya 21 yerel test sonucuyla açma.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="matt">
+    <div class="eyebrow">05 / Kurulum sonucu</div>
+    <h2>Matt Pocock skill'leri kurulmuş muydu?</h2>
+    <p><strong>Kullanıcı kapsamında evet; bu Factory repo yapılandırması tamamlanmamıştı.</strong> Diskte setup, triage, to-spec, to-tickets ve ilgili engineering skill'leri bulundu. Yalnızca setup dosyasının bulunması, issue tracker ve domain düzeninin bu repoda kurulduğu anlamına gelmiyordu.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Önce</th><th>Şimdi</th><th>Kanıt / sınır</th></tr></thead>
+        <tbody>
+          <tr><td>docs/agents yok</td><td>Issue tracker, domain, triage-labels ve Review sözleşmesi</td><td><a href="../agents/issue-tracker.md">Tracker</a> · <a href="../agents/domain.md">Domain</a> · <a href="../agents/triage-labels.md">Etiketler</a> · <a href="../agents/review.md">Review</a></td></tr>
+          <tr><td>Agent skills bağlantısı yok</td><td>Mevcut AGENTS.md içinde tek Agent skills bölümü</td><td>Yeni CLAUDE.md veya ikinci iş kaynağı oluşturulmadı.</td></tr>
+          <tr><td>Beş etiketten yalnızca wontfix var</td><td>Dört eksik etiket oluşturuldu; beşi de geri okundu</td><td><a href="https://github.com/haliltokszz/Software-Factory/labels">GitHub etiketleri</a>. Etiket oluşturma, Issue/PR yazımının kanıtı değildir.</td></tr>
+          <tr><td>Domain düzeni belirtilmemiş</td><td>Single-context tüketim kuralları</td><td>Boş glossary/ADR dosyası üretilmedi; gerçek kararlar geldikçe oluşur. Ürünler kendi domain kaynaklarını kullanır.</td></tr>
+          <tr><td>Genel reviewer talimatı</td><td>İki mercek, skillsRead ve bulgu disposition</td><td>Aynı read-only reviewer; talimat wiring'i native runtime kabulü değildir.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Bu ayarlar <code>triage</code>, <code>to-spec</code>, <code>to-tickets</code> ve domain çalışmalarına repo bağlamı sağlar. Daha sonra <code>docs/agents/*.md</code> doğrudan düzenlenebilir; setup yalnızca tracker/düzen değişiminde yeniden çalıştırılır.</p>
+  </section>
+
+  <section id="verification">
+    <div class="eyebrow">06 / Doğrulama ve kapsam</div>
+    <h2>İddia ile gözlemi ayıran kayıt</h2>
+    <p id="verification-result"><strong>7 Kasım doğrulaması:</strong> host ortamında çekirdek testler <strong>21/21 PASS</strong>, registry valid ve diff --check PASS. Üç agent TOML dosyası parse edildi; reviewer izin adı değişmedi; tek Agent skills bölümü ve yerel README/rapor bağlantıları doğrulandı. Headless Edge, iki SVG'de taşma bulmadı; Geist, Geist Mono ve Instrument Serif gerçekten yüklendi. 390px mobil genişlikte sayfa taşmıyor, diyagramlar kendi alanında kayıyor; print min-width sıfırlanıyor.</p>
+    <p>Taze <code>factory-reviewer</code> çağrısı iki kurulu skill'i de okuyarak wiring'i bağımsız inceledi; yeni yetki veya gereksiz soyutlama bulgusu yok. Görselde bir P2 netlik bulgusu çıktı: kontrol kataloğunun zaman akışı gibi görünmesi ve disposition okunun koşulu. Tek turda düzeltildi; native/WIP önkoşulu ve yalnız Düzelt kararının implementer'a dönmesi açıklandı. Düzeltmenin doğrulaması executor'a aittir; ikinci review iddiası yok.</p>
+    <details>
+      <summary>Doğrulamanın sınırları</summary>
+      <p>Aynı çekirdek suite sandbox içinde 15 test geçti / 6 fixture kurulumu EPERM ile başarısız oldu: geçici .git yazımı ve junction oluşturma engellendi. Host 21/21 sonucu native sandbox kabulü değildir. Testler, assertions ve izin profilleri gevşetilmedi.</p>
+      <p>Diagram Design tam self_check, 18 dış kaynak <code>&lt;a&gt;</code> bağlantısını reddediyor. Bu araştırma raporu bu navigasyon bağlantılarını bilinçli olarak koruyor; bunlar gömülü asset/script değildir. Denetleyicinin SVG/erişilebilirlik/viewBox/CSS/script/motion alt kontrolleri ayrı geçti; istisnaların yalnız iki kaynak GitHub reposuna giden anchor'lar olduğu assert edildi. Tam denetleyici PASS olarak sunulmuyor ve değiştirilmedi.</p>
+      <p>21/21, registry ve remote etiket sonuçları executor'ın gerçek tool gözlemleridir. Reviewer kaynak/diff ve browser kanıtını okudu; ham host logu olmadığı için bu üç sonucu bağımsız yeniden doğruladığını iddia etmedi. Canlı ürün paketi, Issue/PR yazımı ve native güvenlik sınırları bu kurulumda test edilmedi.</p>
+    </details>
+    <ul>
+      <li><strong>FACT:</strong> Snapshot commit'i ve 166 dosyalık ağaç envanteri doğrulandı. Çekirdek workflow/spec/role/recovery/ADR kaynakları, Codex adapter'ı, scripts/check, doctor/residue kontrollerinin ilgili bölümleri, selftest senaryoları ve CI/PR şablonları incelendi.</li>
+      <li><strong>FACT:</strong> GitHub CLI 2.103.0 erişimiyle etiketler okundu, onaylı dört yeni etiket oluşturuldu ve geri okundu. main protected=false gözlendi.</li>
+      <li><strong>INFERENCE:</strong> CB/PB ayrımı, aynı reviewer'daki sadelik mercekleri ve kanıtın tekrar kullanım disiplini inceleme yükünü azaltabilir. Etkisi henüz ölçülmedi.</li>
+      <li><strong>UNKNOWN:</strong> Gerçek pilot PR süresi, kaçan hata oranı, gözetimsiz sahiplik ve yeni Review talimatının gerçek ürün işlerindeki etkisi. Çalışan pilotta ölçülmeden başarı metriği üretilmez.</li>
+    </ul>
+    <div class="next">
+      <strong>Önerilen sonraki dilim:</strong> F1 kanıt eşleştirme sözleşmesini tek güvenilir sınırda kapatmak; ardından F2 CI/remote kapısı ve tek bir F3 pilot onboarding'i. Bu rapor bu değişikliklere veya worker aktivasyonuna onay vermez.
+    </div>
+    <p class="note">Mevcut değişiklikler yereldir; bu istek için commit/push yapılmadı. Upstream kodu veya install/bootstrap script'i çalıştırılmadı. Review mercekleri yeni permission, ürün değişikliği veya otomatik release getirmiyor.</p>
+  </section>
+
+  <section id="sources">
+    <div class="eyebrow">07 / Kaynaklar</div>
+    <h2>Sabit snapshot'a bağlı okuma listesi</h2>
+    <ol class="source-list">
+      <li id="source-approval"><a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/README.md#L122-L150">README: enforcement düzeyleri ve onay kimliği sınırı</a>; <a href="../../factory-policy.md">Factory policy: Authority and gates</a>.</li>
+      <li id="source-mini"><a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/specs/TEMPLATE-mini.md#L17-L31">Mini-spec: Changed / Preserved behavior</a>; <a href="../../templates/work-package.md">güncellenen yerel şablon</a>.</li>
+      <li id="source-review"><a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/prompts/review.md">Independent review prompt</a>; <a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/docs/roles/reviewer.md">read-only reviewer rolü</a>.</li>
+      <li id="source-levels"><a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/docs/decisions/anew/ANEW-0004-enforcement-levels.md">ANEW-0004: Documented / Validated / Enforced</a>.</li>
+      <li id="source-check"><a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/scripts/check">scripts/check</a> · <a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/scripts/doctor">doctor</a> · <a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/.github/workflows/check.yml">CI</a> · <a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/docs/decisions/anew/ANEW-0009-two-speeds-one-contract.md">Two speeds, one contract</a>.</li>
+      <li id="source-recovery"><a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/prompts/recovery/README.md">Recovery ramp kataloğu</a> · <a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/workflows/segments.md">segments / triage</a>.</li>
+      <li id="source-evidence"><a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/docs/decisions/anew/ANEW-0006-evidence-referenced-not-stored.md">ANEW-0006: kanıt saklama kararı</a>.</li>
+      <li id="source-testing"><a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/docs/testing.md">Testing, UI evidence, protected tests ve kaynak hijyeni</a> · <a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/docs/decisions/anew/ANEW-0012-descope-not-waive.md">Descope, not waive</a>.</li>
+      <li id="source-adapter"><a href="https://github.com/engindemirog/ai-native-engineering-workspace/blob/1f51d1855cbe873b500cff3885aa529a0d387957/adapters/codex/README.md#L21-L26">Codex adapter sınırı</a>. Bu kaynağın “here” bağlamı platformun bütün kabiliyetlerinin kanıtı sayılmadı.</li>
+      <li id="source-local-evidence"><a href="https://github.com/haliltokszz/Software-Factory/blob/ae39d6ea097bc42800f5ab06870733c95ed1e22b/verification/contracts.mjs#L135-L145">Factory başlangıç snapshot'ı: validateEvidence</a>; <a href="../../verification/acceptance.md">tarihli acceptance</a>; <a href="../../projects.json">registry</a>.</li>
+    </ol>
+    <p class="note">Yeni Review sözleşmesinin kaynakları: bu makinede kurulu Ponytail 5.3.3 <code>ponytail-review/SKILL.md</code> ve kullanıcının verdiği <code>code-simplification/SKILL.md</code>. Tam skill metinleri kopyalanmadı; davranış ve yetki sınırları projeye ait kısa sözleşmede tutuldu.</p>
+  </section>
+  <footer>Stil: kullanıcı tarafından seçilen Diagram Design varsayılan açık tema. İki statik SVG, doc-inline, mixed audience. Google Fonts yalnızca tipografi içindir; çevrimdışı ortamda sistem fontları kullanılır. Animasyon, ek agent servisi veya runtime dependency eklenmedi.</footer>
+</main>
+</body>
+</html>

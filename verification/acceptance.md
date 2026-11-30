@@ -1,4 +1,19 @@
-# Factory acceptance — status 2026-10-11
+# Factory acceptance
+
+## Spec/TDD closeout — 2026-11-27
+
+This snapshot describes the current main checkout. Subsequent sections preserve earlier observations.
+
+- `rtk proxy node --test verification/contracts.test.mjs verification/record-check.test.mjs verification/validate-delivery.test.mjs` passed **28/28**. The suite covers approved check identity, command and cwd, output bytes, latest attempt, candidate, separate feature worktrees and CLI exit behavior.
+- In a disposable Git checkout, the recorder CLI returned `0` for a clean and a dirty attempt. The delivery CLI accepted the clean record and rejected the later dirty record. Neither command used a product checkout.
+- `rtk proxy node --test verification/native-probes.test.mjs` passed **3/4** in the managed Windows sandbox. Junction fixture creation failed with `EPERM` before the intended assertion. The same suite passed **4/4** in a separately approved host run. The historical RTK lookup error did not recur.
+- Registry validation and `git diff --check` passed. Four role TOMLs parsed and used configured profiles. Codex CLI `0.171.0-alpha.13.2` `config/read` and `skills/list` showed the active project layer, `factory-coordinator`, `approval_policy=never`, three permission profiles and the enabled repo `factory` skill with zero workspace errors.
+- Context-mode `2.2.4` doctor passed Node and MCP on `26.13.0`. D5 still reports four modified hooks without a successful round trip. Terminal commands ran successfully during this update.
+- The design and implementation-plan hashes were verified against the source files. The digests and approved Windows A read boundary are recorded in the [portable setup reference](../docs/agents/windows-setup.md).
+
+### Runtime acceptance still open
+
+Actual role selection, job-scoped native write separation for QA and product code, native ownership, Apps/MCP and loopback/network boundaries remain unverified. GitHub CLI could read the public Factory repository and reported admin/push/pull metadata, unprotected `main`, no rulesets and zero Issues. A real Issue write, managed pilot/PR and read-only scheduled wakeup still need acceptance. [Pilot preparation](../docs/agents/pilot.md).
 
 ## Main-project installation — 2026-10-11
 
