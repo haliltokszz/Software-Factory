@@ -22,6 +22,8 @@ enabled = false
 enabled = false
 
 [mcp_servers.codebase-memory-mcp]
+command = "codebase-memory-mcp"
+required = false
 enabled_tools = ["search_graph", "trace_path", "get_code_snippet", "query_graph", "get_architecture", "list_projects", "index_repository"]
 # This local MCP reads outside the command sandbox. It is not filesystem enforcement.
 

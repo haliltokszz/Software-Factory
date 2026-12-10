@@ -16,7 +16,9 @@ const sameIssue = (a,b) => issueId(a) && issueId(b) && a.repository === b.reposi
 const strings = x => Array.isArray(x) && x.length > 0 && x.every(text);
 const unique = x => new Set(x).size === x.length;
 const relativePath = x => text(x) && !/^(?:[a-z]:|[\\/])|\0/i.test(x) && !x.split(/[\\/]/).includes('..') && !x.includes(':');
-const argv = x => strings(x) && x[0] === 'proxy' && x.length > 1;
+const argv = x => Array.isArray(x) && text(x[0]) && (x[0] !== 'proxy' || text(x[1]))
+  && Object.keys(x).length === x.length
+  && Array.from(x).every((arg,index) => Object.hasOwn(x,index) && typeof arg === 'string' && !arg.includes('\0'));
 const result = errors => ({ok:errors.length === 0,errors});
 const candidatesEqual = (a,b) => Array.isArray(a) && Array.isArray(b)
   && a.length === b.length && a.every(object) && b.every(object)
@@ -269,10 +271,8 @@ export function validateEvidence(record, expected) {
   if (!hash(expected.candidateSha,40) || record.beforeSha!==expected.candidateSha || record.afterSha!==expected.candidateSha) errors.push('evidence is not for the current candidate');
   if (record.exitCode!==0 || record.timedOut!==false || record.cleanBefore!==true || record.cleanAfter!==true) errors.push('check failed, timed out or checkout was dirty');
   const expectedArgs=expected.commandArgs;
-  const denseExpectedArgs=Array.isArray(expectedArgs) && Object.keys(expectedArgs).length===expectedArgs.length;
-  const validExpectedArgs=denseExpectedArgs && expectedArgs.length>1 && expectedArgs.every((arg,index)=>Object.hasOwn(expectedArgs,index) && typeof arg==='string' && !arg.includes('\0')) && expectedArgs[0]==='proxy';
-  const matchingArgs=validExpectedArgs && Array.isArray(record.commandArgs) && record.commandArgs.length===expectedArgs.length && Object.keys(record.commandArgs).length===record.commandArgs.length && record.commandArgs.every((arg,index)=>Object.hasOwn(record.commandArgs,index) && arg===expectedArgs[index]);
-  if (!text(expected.cwd) || record.cwd!==expected.cwd || !validExpectedArgs || !matchingArgs || !text(record.outputPath) || !hash(record.outputSha256,64) || expected.outputHashMatches!==true) errors.push('real output or command evidence missing');
+  const matchingArgs=argv(expectedArgs) && isDeepStrictEqual(record.commandArgs,expectedArgs);
+  if (!text(expected.cwd) || record.cwd!==expected.cwd || !matchingArgs || !text(record.outputPath) || !hash(record.outputSha256,64) || expected.outputHashMatches!==true) errors.push('real output or command evidence missing');
   const start=Date.parse(record.startedAt),end=Date.parse(record.endedAt);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end<start) errors.push('invalid check timestamps');
   return result(errors);

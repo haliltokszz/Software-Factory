@@ -7,11 +7,12 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {validateDelivery} from './validate-delivery.mjs';
+import {environmentWithoutRtk} from './test-path.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const issue = {repository:'owner/factory', number:7};
 const candidateSha = 'a'.repeat(40);
-const check = {id:'unit', repoId:'app', args:['proxy','node','--test'], cwdRelative:'.', acceptanceId:'AC-01', kind:'local', required:true};
+const check = {id:'unit', repoId:'app', args:[process.execPath,'--test'], cwdRelative:'.', acceptanceId:'AC-01', kind:'local', required:true};
 
 function fixture(t) {
   const directory = mkdtempSync(join(tmpdir(), 'factory-delivery-'));
@@ -416,13 +417,13 @@ function walkthroughFixture(t) {
   const evidence=record({},'ok 1 - AC-01 responds\nok 2 - AC-02 rejects\n');
   const inputPath=join(directory,'walkthrough.json');
   const moduleFile=fileURLToPath(new URL('./validate-delivery.mjs',import.meta.url));
-  const run=()=>spawnSync(process.execPath,[moduleFile,'--walkthrough',inputPath],{encoding:'utf8',shell:false});
+  const run=()=>spawnSync(process.execPath,[moduleFile,'--walkthrough',inputPath],{env:environmentWithoutRtk(),encoding:'utf8',shell:false});
   input.walkthrough={rows:[{acceptanceId:'AC-01',path:'src/app.cjs',line:1,side:'new',recordFile:evidence.recordFile},{acceptanceId:'AC-02',path:'src/app.cjs',line:2,side:'new',recordFile:evidence.recordFile}]};
   const save=()=>writeFileSync(inputPath,JSON.stringify(input));
   return {input,record,directory,checkout,sha,baseSha,evidence,run,save,inputPath,git};
 }
 
-test('walkthrough CLI reports the exact changed line and current candidate SHA',t=>{
+test('RTK AC-01 walkthrough CLI reports the exact changed line and current candidate SHA without RTK on PATH',t=>{
   const f=walkthroughFixture(t); f.save();
   const result=f.run();
   assert.equal(result.status,0,result.stdout+result.stderr);

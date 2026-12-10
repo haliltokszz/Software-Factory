@@ -3,19 +3,21 @@
 ## Kontrolü çalıştır
 
 ```powershell
-rtk proxy node verification/record-check.mjs --input work/check-input.json
+node verification/record-check.mjs --input work/check-input.json
 ```
 
 Koordinatör `checkId`, `issue`, `packageVersion`, `repository`, mutlak `cwd`, sıralı `args` ve mutlak `outputDirectory` alanlarını doldurur. `registry`, `work`, mutlak `scopePath` ve doğrudan CTO 2 kararından doğruladığı `approvedScopeHash` alanlarını da ekler. `work.candidates` ile `work.checkpoint.worktrees` onaylı adayın repo, kanonik worktree yolu, dal ve HEAD kimliğini taşır. Kayıt dizini worktree içindeyse Git tarafından yok sayılan bir dizin seçilir.
 
 Kayıtçı önce scope dosyasının ham SHA-256’sını ve `factory-checks` listesini doğrular. Seçilen yerel kontrolün argv ve çalışma dizini isteğe uymalıdır. Gerçek Git kökü, kayıtlı checkout ile ortak Git dizini, kayıtlı remote’un GitHub repo kimliği, dal, HEAD ve temizlik de eşleşmelidir. Uyuşmazlıkta CLI `BLOCKED` ve exit `2` verir. Kontrol programı başlatılmaz.
 
+Yeni kontrollerde `args` doğrudan yürütülebilir dosya ve argümanlardan oluşur. Örneğin `["node","--test","test/checkout.test.mjs"]`. Windows’ta bir `.cmd` sarmalayıcıya gerek duyan araç için çalışma zamanını ve aracın giriş dosyasını argv içinde açıkça belirt. Eski `["proxy","node","--test",...]` kaydı `rtk proxy node --test ...` olarak çalışır. RTK bulunamazsa bu deneme başarısız kaydedilir. Başka argv kullanmak için kapsamı ve onayı yenile.
+
 Her Issue, paket sürümü ve kapsam için tek bir koordinatör kontrollü kayıt dizini kullan. Kayıtçı komuttan önce sıradaki `attempt-00000001.json` dosyasını ayırır. Ardından UUID adlı sonuç `.json` ve aynı isim köküne sahip ham `.txt` çıktı ile denemeyi tamamlar. Git komut sonrasında okunamazsa sonuç gerçek child exit kodu ve çıktıyı korur. `snapshotError` belirsizliği gösterir ve CLI exit `1` verir. Başlatma kaydı olup sonuç eksikse denemeyi checkpoint’te bloke olarak tut.
 
 ## Deneme makbuzunu kaydet
 
 ```powershell
-rtk proxy node verification/validate-delivery.mjs --ledger 'C:/work/job/runs'
+node verification/validate-delivery.mjs --ledger 'C:/work/job/runs'
 ```
 
 Koordinatör gözlenen son deneme sırasını ve `{count, sha256}` makbuzunu aynı Issue checkpoint’ine kaydeder. SHA-256, sırayla her başlatma ve sonuç dosyasının ham hash çiftini bağlar. Yeni makbuzu kaydetmeden önce önceki checkpoint ve gözlenen yeni denemeyi karşılaştır. Kayıp veya değişmiş bir geçmişi yeniden mühürlemek yerine işin blocker’ını kaydet. Eski biçimdeki UUID dosyalarını tarihsel kanıt olarak sakla ve yeni doğrulama için yeni bir deneme dizini kullan.
@@ -25,7 +27,7 @@ Koordinatör gözlenen son deneme sırasını ve `{count, sha256}` makbuzunu ayn
 QA, RED ya da mevcut davranış kanıtını teslim ettiğinde ve ürün uygulaması başlamadan önce koordinatör dondurmayı yapar.
 
 ```powershell
-rtk proxy node verification/validate-delivery.mjs --freeze-tests work/qa-freeze-input.json
+node verification/validate-delivery.mjs --freeze-tests work/qa-freeze-input.json
 ```
 
 Girdi `registry`, `work`, `scopePath`, `approvedScopeHash`, `checkoutRoots`, `testSurfacePath` ve `testSurfacePaths` alanlarını taşır. `testSurfacePath` koordinatörün kanıt dizinindeki yeni manifestin mutlak yoludur. `testSurfacePaths` iş paketindeki her repo için QA yollarını gösterir. Örneğin `{"app":["tests/","config/test.json"]}` tüm `tests/` ağacını ve yalnız `config/test.json` dosyasını kapsar. Test keşfi ve fixture dizinlerini özyinelemeli seç. İş paketinde ayrı konumda bulunan test ayarlarını ve snapshot’ları da ekle.
@@ -37,7 +39,7 @@ Komut Issue, paket sürümü ve onaylı scope hash’i ile her reponun sıralı 
 Koordinatör aşağıdaki girdiyi iş paketi, doğrudan insan onayı ve güncel yerel gözlemlerden hazırlar.
 
 ```powershell
-rtk proxy node verification/validate-delivery.mjs --input work/delivery-input.json
+node verification/validate-delivery.mjs --input work/delivery-input.json
 ```
 
 | Alan | Kaynak |
@@ -65,7 +67,7 @@ Doğrulayıcı, scope byte hash'ini ve `factory-checks` listesini, onaylı check
 Review ve CTO 3 paketi için EARS tablosundaki her kabul kimliğini onaylı `factory-walkthrough` bloğuna bağla. Bu blok PR için planlanan Git merge-base’i ve her kabul ölçütünün sabit test sonuç satırını taşır. Reviewer gerçek PR karşılaştırmasının aynı tabana dayandığını ve sonuç satırının çalışan hedef teste ait olduğunu kontrol eder. [İş paketi](../templates/work-package.md)
 
 ```powershell
-rtk proxy node verification/validate-delivery.mjs --walkthrough work/walkthrough-input.json
+node verification/validate-delivery.mjs --walkthrough work/walkthrough-input.json
 ```
 
 Girdi, mevcut teslim alanlarına ek olarak `walkthrough.rows` listesini taşır. Her satır `{ "acceptanceId": "AC-01", "path": "src/focus.cjs", "line": 3, "side": "new", "recordFile": "<uuid>.json" }` biçimindedir. `new` adayda eklenen satırı, `old` tabandan kaldırılan satırı gösterir. `recordFile` onaylı check’in son doğrulanmış denemesidir. CLI gerçek Git farkını ve ham test çıktısını okur. Başarılı doğrulamada Markdown tabloyu yazdırır. Eksik AC, gerçek değişiklik olmayan satır, farklı HEAD, eski deneme veya görünmeyen test sonucu exit `1` verir.

@@ -32,8 +32,32 @@ test('binds evidence to the approved check identity, cwd and ordered command',()
     assert.equal(validateEvidence(evidence(),incomplete).ok,false,field+' missing from expectation');
   }
   const sparseArgs=['proxy'];sparseArgs.length=2;
-  for(const commandArgs of [sparseArgs,['node','--test'],['proxy','bad\0arg']])
-    assert.equal(validateEvidence(evidence(),{...expected,commandArgs}).ok,false,'invalid expected commandArgs');
+  for(const commandArgs of [sparseArgs,[],[''],['proxy'],['node','bad\0arg'],['proxy','bad\0arg']])
+    assert.equal(validateEvidence({...evidence(),commandArgs},{...expected,commandArgs}).ok,false,'invalid expected commandArgs');
+});
+
+test('RTK AC-02 accepts exact direct and legacy local vectors in registry, work and evidence',()=>{
+  for (const args of [['node','--test'],['git'],['proxy','node','--test']]) {
+    const r=structuredClone(registry),w=work();
+    r.products[0].repositories[0].verificationCommands[0].args=args;
+    w.checks[0].args=args;
+    assert.equal(validateRegistry(r).ok,true,JSON.stringify(args));
+    assert.equal(validateWorkRecord(w,r).ok,true,JSON.stringify(args));
+    assert.equal(validateEvidence({...evidence(),commandArgs:args},{...expected,commandArgs:args}).ok,true,JSON.stringify(args));
+    assert.equal(validateEvidence({...evidence(),commandArgs:[...args,'different']},{...expected,commandArgs:args}).ok,false);
+  }
+  assert.equal(validateEvidence({...evidence(),commandArgs:['node','--test']},expected).ok,false,'direct evidence cannot satisfy the legacy vector');
+});
+
+test('RTK AC-02 rejects malformed registry and work check vectors',()=>{
+  const sparseArgs=['proxy'];sparseArgs.length=2;
+  for (const args of [[],[''],['proxy'],['proxy',''],['bad\0exe'],['node','bad\0arg'],sparseArgs]) {
+    const r=structuredClone(registry),w=work();
+    r.products[0].repositories[0].verificationCommands[0].args=args;
+    w.checks[0].args=args;
+    assert.equal(validateRegistry(r).ok,false,JSON.stringify(args));
+    assert.equal(validateWorkRecord(w,registry).ok,false,JSON.stringify(args));
+  }
 });
 test('rejects stale dirty missing or failed check evidence',()=>{for(const change of [{beforeSha:other},{afterSha:other},{exitCode:1},{exitCode:null},{timedOut:true},{cleanBefore:false},{cleanAfter:false},{outputPath:''}])assert.equal(validateEvidence({...evidence(),...change},expected).ok,false);assert.equal(validateEvidence(evidence(),{...expected,outputHashMatches:false}).ok,false);});
 test('invalidates release approval when candidate changes',()=>{const w=work();w.candidates=[{repoId:'app',sha:other,artifactId:null}];w.approvals.push({...w.approvals[0],gate:3,candidates:[{repoId:'app',sha,artifactId:null}],environment:'production'});assert.equal(validateWorkRecord(w,registry).ok,false);});

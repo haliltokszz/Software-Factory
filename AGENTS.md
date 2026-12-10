@@ -6,7 +6,7 @@ Read `factory-policy.md`, `projects.json`, and `.agents/skills/factory/SKILL.md`
 
 Factory control files (this file, policy, registry, skills, roles, native config, workflow settings and approval provenance) are outside normal product implementation scope. The bootstrap plan explicitly authorizes this installation only; future product jobs cannot rewrite it.
 
-Prefer RTK for shell commands. If RTK cannot run an allowed diagnosis, use a task-specific script with the same permissions and return only the requested results and the exit status. Keep raw verification evidence available. See [the Windows setup guide](docs/agents/windows-setup.md#rtk-ve-kısa-teşhis-çıktısı). Use codebase-memory-mcp for code discovery; index missing projects first. Preserve dirty changes. No package installation, dependency upgrade, default branch push, merge, deployment or outreach without its explicit scope.
+Run approved commands directly or with the wrapper frozen in the work package. Optional tools include RTK, Context Mode and code graphs. Use an available, approved graph such as codebase-memory-mcp or Graphify for discovery, or use Git and targeted source reads. Confirm graph findings in source. For verbose allowed diagnostics, a subagent may run a task-specific script with the same permissions and return requested fields, exit status and raw evidence path. See [Code Mode and optional tools](README.md#code-mode-ve-opsiyonel-araçlar). Preserve dirty changes. No package installation, dependency upgrade, default branch push, merge, deployment or outreach without its explicit scope.
 
 Product repositories retain their own architecture and AGENTS.md. Do not infer readiness from design documents.
 

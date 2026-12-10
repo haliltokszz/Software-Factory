@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readAttemptLedger } from './run-ledger.mjs';
+import { environmentWithoutRtk } from './test-path.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const cli = join(root, 'verification', 'record-check.mjs');
@@ -17,7 +19,7 @@ function fixture(t) {
   assert.ok(relative(allowed, base) && !relative(allowed, base).startsWith(`..${sep}`), 'fixture must stay under tempdir');
   t.after(() => { const target = resolve(base); assert.ok(target.startsWith(`${allowed}${sep}`)); rmSync(target, { recursive: true, force: true }); });
   const run = (cwd, args) => {
-    const result = spawnSync('rtk', ['proxy', 'git', ...args], { cwd, encoding: 'utf8', shell: false });
+    const result = spawnSync('git', args, { cwd, encoding: 'utf8', shell: false });
     assert.equal(result.status, 0, result.stderr);
     return result.stdout.trim();
   };
@@ -30,7 +32,7 @@ function fixture(t) {
   run(repo, ['remote', 'add', 'main', 'https://github.com/owner/app.git']);
   const work = join(base, 'work'); run(repo, ['worktree', 'add', '-b', 'approved', work, 'main']);
   const head = run(work, ['rev-parse', 'HEAD']);
-  const check = { id: 'test', repoId: 'app', args: ['proxy', 'node', '-e', 'require("node:fs").writeFileSync(process.argv[1],"started"); console.log("started")', join(base, 'started')], cwdRelative: '.', acceptanceId: 'AC1', kind: 'local', required: true };
+  const check = { id: 'test', repoId: 'app', args: [process.execPath, '-e', 'require("node:fs").writeFileSync(process.argv[1],"started"); console.log("started")', join(base, 'started')], cwdRelative: '.', acceptanceId: 'AC1', kind: 'local', required: true };
   const scopePath = join(base, 'scope.md');
   const scope = `AC-1\n\n\`\`\`factory-checks\n${JSON.stringify([check])}\n\`\`\`\n`;
   writeFileSync(scopePath, scope);
@@ -39,7 +41,7 @@ function fixture(t) {
   const input = { checkId: 'test', issue, packageVersion: '1', repository: 'owner/app', cwd: work, args: check.args, outputDirectory: join(work, 'runs'), timeoutMs: 10000, registry, work: record, scopePath, approvedScopeHash: hash(scope) };
   const call = (value = input) => {
     const inputPath = join(base, 'input.json'); writeFileSync(inputPath, JSON.stringify(value));
-    return spawnSync('rtk', ['proxy', 'node', cli, '--input', inputPath], { cwd: root, encoding: 'utf8', shell: false });
+    return spawnSync(process.execPath, [cli, '--input', inputPath], { cwd: root, env: environmentWithoutRtk(), encoding: 'utf8', shell: false });
   };
   const approveArgs = args => {
     check.args = args; input.args = args; input.work.checks[0].args = args;
@@ -51,16 +53,44 @@ function fixture(t) {
   return { base, repo, work, head, scopePath, scope, check, input, run, call, approveArgs };
 }
 
-test('approved linked worktree runs the exact approved command and records evidence', t => {
+test('RTK AC-01 approved linked worktree runs the exact direct command and records evidence without RTK on PATH', t => {
   const f = fixture(t), result = f.call();
   assert.equal(result.status, 0, result.stderr);
   assert.ok(existsSync(join(f.base, 'started')));
   const recordPath = result.stdout.trim(); const saved = JSON.parse(readFileSync(recordPath, 'utf8'));
   assert.equal(saved.exitCode, 0); assert.equal(saved.cleanBefore, true); assert.equal(saved.cleanAfter, true);
   assert.equal(saved.beforeSha, f.head); assert.equal(saved.afterSha, f.head);
+  assert.deepEqual(saved.commandArgs, f.check.args);
   const bytes = readFileSync(saved.outputPath); assert.equal(saved.outputSha256, hash(bytes));
   assert.equal(readFileSync(join(f.base, 'started'), 'utf8'), 'started');
   assert.match(bytes.toString(), /started/);
+});
+
+test('RTK AC-02 executes and records an approved executable with no arguments', t => {
+  const f = fixture(t), args = [process.execPath];
+  f.approveArgs(args);
+  const result = f.call();
+  assert.equal(result.status, 0, result.stderr);
+  const saved = JSON.parse(readFileSync(result.stdout.trim(), 'utf8'));
+  assert.deepEqual(saved.commandArgs, args);
+  assert.equal(saved.exitCode, 0);
+});
+
+test('RTK AC-02 records failure for a frozen legacy command when RTK is absent', t => {
+  const f = fixture(t), args = ['proxy', ...f.check.args];
+  f.approveArgs(args);
+  const result = f.call();
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(existsSync(join(f.base, 'started')), false);
+  const ledger = readAttemptLedger(f.input.outputDirectory);
+  assert.equal(ledger.receipt.count, 1);
+  const saved = ledger.attempts[0].record;
+  assert.deepEqual(saved.commandArgs, args);
+  assert.notEqual(saved.exitCode, 0);
+  assert.equal(saved.timedOut, false);
+  assert.equal(saved.beforeSha, f.head);
+  assert.equal(saved.afterSha, f.head);
+  assert.match(readFileSync(saved.outputPath, 'utf8'), /rtk.*ENOENT/i);
 });
 
 test('legacy-shaped input cannot start a command without trusted context', t => {
@@ -91,7 +121,7 @@ rejected('rejects a check definition that differs from frozen scope', f => { f.i
 rejected('rejects a different linked checkout', f => { f.input.cwd = f.repo; });
 
 test('preserves launched command failure status', t => {
-  const f = fixture(t); f.approveArgs(['proxy', 'node', '-e', 'process.exit(7)']);
+  const f = fixture(t); f.approveArgs([process.execPath, '-e', 'process.exit(7)']);
   const result = f.call(); assert.equal(result.status, 1);
   assert.equal(JSON.parse(readFileSync(result.stdout.trim(), 'utf8')).exitCode, 7);
 });
@@ -101,7 +131,7 @@ test('writes the real command result when the post-run Git snapshot fails', t =>
   // Corrupt only this temporary linked worktree's .git pointer after the child
   // succeeds. The committed repository and all paths outside the fixture stay untouched.
   const gitFile = join(f.work, '.git');
-  f.approveArgs(['proxy', 'node', '-e', `require('node:fs').renameSync(${JSON.stringify(gitFile)}, ${JSON.stringify(`${gitFile}.hidden`)}); console.log('child completed')`]);
+  f.approveArgs([process.execPath, '-e', `require('node:fs').renameSync(${JSON.stringify(gitFile)}, ${JSON.stringify(`${gitFile}.hidden`)}); console.log('child completed')`]);
   const result = f.call();
   assert.equal(result.status, 1, result.stderr);
   const recordPath = result.stdout.trim();
@@ -118,15 +148,19 @@ test('writes the real command result when the post-run Git snapshot fails', t =>
 
 test('preserves post-check SHA change evidence', t => {
   const f = fixture(t);
-  const script = `require("node:child_process").spawnSync("rtk",["proxy","git","-c","user.name=Fixture","-c","user.email=fixture@example.invalid","-c",${JSON.stringify(`core.hooksPath=${join(f.base, 'no-hooks')}`)},"commit","--allow-empty","-m","during-check"],{cwd:process.cwd(),shell:false})`;
-  f.approveArgs(['proxy', 'node', '-e', script]); const result = f.call();
+  const script = `require("node:child_process").spawnSync("git",["-c","user.name=Fixture","-c","user.email=fixture@example.invalid","-c",${JSON.stringify(`core.hooksPath=${join(f.base, 'no-hooks')}`)},"commit","--allow-empty","-m","during-check"],{cwd:process.cwd(),shell:false})`;
+  f.approveArgs([process.execPath, '-e', script]); const result = f.call();
   assert.equal(result.status, 0, result.stderr); const saved = JSON.parse(readFileSync(result.stdout.trim(), 'utf8'));
   assert.notEqual(saved.beforeSha, saved.afterSha);
 });
 
-test('passes metacharacters literally with no shell', t => {
-  const f = fixture(t); f.approveArgs(['proxy', 'node', '-e', 'console.log(process.argv[1])', 'literal; $(ignored) & value']);
+test('RTK AC-02 launches and records literal empty, whitespace and metacharacter arguments', t => {
+  const f = fixture(t);
+  const literalArgs = ['', '   ', 'literal; $(ignored) & value'];
+  const args = [process.execPath, '-e', 'console.log(JSON.stringify(process.argv.slice(1)))', ...literalArgs];
+  f.approveArgs(args);
   const result = f.call(); assert.equal(result.status, 0, result.stderr);
   const saved = JSON.parse(readFileSync(result.stdout.trim(), 'utf8'));
-  assert.match(readFileSync(saved.outputPath, 'utf8'), /literal; \$\(ignored\) & value/);
+  assert.deepEqual(saved.commandArgs, args);
+  assert.deepEqual(JSON.parse(readFileSync(saved.outputPath, 'utf8')), literalArgs);
 });

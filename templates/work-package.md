@@ -34,7 +34,7 @@ Use [spec and TDD](../docs/agents/spec-and-tdd.md). Map changed and preserved be
 
 Per repo: test-author paths (tests, fixtures, snapshots, test config), implementation paths (product only), and applicable product instruction paths with raw SHA256. Keep the write surfaces disjoint. Record test identifiers and RED/baseline artifacts in the post-approval checkpoint, outside the frozen scope.
 
-Freeze one `factory-checks` block below. Replace the empty list with exact WorkRecord `checks` entries (`id`, `repoId`, `args`, `cwdRelative`, `acceptanceId`, `kind`, `required`). Verify it matches the table. Keep the block unchanged after CTO 2.
+Freeze one `factory-checks` block below. Replace the empty list with exact WorkRecord `checks` entries (`id`, `repoId`, `args`, `cwdRelative`, `acceptanceId`, `kind`, `required`). Use direct executable argv for new local checks, for example `["node","--test","test/focus.test.mjs"]`. A legacy vector beginning with `"proxy"` binds the RTK wrapper explicitly. Verify the block matches the table. Keep it unchanged after CTO 2.
 
 ```factory-checks
 []

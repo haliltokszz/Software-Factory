@@ -8,7 +8,7 @@ import {readApprovedChecks,validateWorkRecord} from './contracts.mjs';
 import {attemptFile,readAttemptLedger,sameLedgerJob} from './run-ledger.mjs';
 
 function git(cwd,args) {
-  const run=spawnSync('rtk',['proxy','git',...args],{cwd,encoding:'utf8',shell:false,windowsHide:true});
+  const run=spawnSync('git',args,{cwd,encoding:'utf8',shell:false,windowsHide:true});
   if (run.error || run.status!==0) throw new Error('Git snapshot failed: '+(run.error?.message ?? run.stderr));
   return run.stdout.replace(/\r?\n$/,'');
 }
@@ -78,15 +78,17 @@ export async function recordCheck(input) {
     throw new Error(`BLOCKED: ${error.message}`);
   }
   const {cwd,args,identity,timeoutMs,recordPath,outputPath,fd}=prepared;
+  // Legacy approvals bind RTK explicitly. A missing RTK produces a failed attempt.
+  const [command,...commandArgs]=args[0]==='proxy' ? ['rtk',...args] : args;
   const startedAt=new Date().toISOString();
   let timedOut=false;
   const exitCode=await new Promise(resolveExit=>{
-    const child=spawn('rtk',args,{cwd,shell:false,stdio:['ignore',fd,fd],windowsHide:true});
+    const child=spawn(command,commandArgs,{cwd,shell:false,stdio:['ignore',fd,fd],windowsHide:true});
     let error=null;
     const timer=setTimeout(()=>{
       timedOut=true;
       if (process.platform==='win32' && child.pid) {
-        const killed=spawnSync('rtk',['proxy','taskkill','/PID',String(child.pid),'/T','/F'],{shell:false,encoding:'utf8',windowsHide:true});
+        const killed=spawnSync('taskkill',['/PID',String(child.pid),'/T','/F'],{shell:false,encoding:'utf8',windowsHide:true});
         if (killed.status!==0) child.kill();
       } else child.kill('SIGKILL');
     },timeoutMs);

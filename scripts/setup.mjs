@@ -8,13 +8,11 @@ const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
 const args = process.argv.slice(2);
 const usage = 'Kullanım: node scripts/setup.mjs [--verify]';
 
-function runRtk(args) {
-  const result = spawnSync('rtk', args, { cwd: root, stdio: 'inherit' });
-  if (result.error?.code === 'ENOENT') {
-    throw new Error('RTK PATH üzerinde bulunamadı. RTK kurulumunu tamamlayıp tekrar çalıştır.');
-  }
+function run(command, args) {
+  const result = spawnSync(command, args, { cwd: root, stdio: 'inherit', shell: false });
+  if (result.error?.code === 'ENOENT') throw new Error(`${command} PATH üzerinde bulunamadı.`);
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`rtk ${args.join(' ')} başarısız oldu (${result.status ?? result.signal}).`);
+  if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} başarısız oldu (${result.status ?? result.signal}).`);
 }
 
 function setup() {
@@ -35,10 +33,10 @@ function setup() {
   for (const file of files) {
     if (!existsSync(join(root, file))) throw new Error(`Eksik repo dosyası: ${file}`);
   }
-  runRtk(['proxy', 'git', 'rev-parse', '--show-toplevel']);
-  runRtk(['proxy', process.execPath, 'verification/contracts.mjs', '--registry', 'projects.json']);
+  run('git', ['rev-parse', '--show-toplevel']);
+  run(process.execPath, ['verification/contracts.mjs', '--registry', 'projects.json']);
   if (args[0] === '--verify') {
-    runRtk(['proxy', process.execPath, '--test',
+    run(process.execPath, ['--test', 'verification/setup.test.mjs',
       'verification/contracts.test.mjs', 'verification/record-check.test.mjs', 'verification/validate-delivery.test.mjs']);
   }
 

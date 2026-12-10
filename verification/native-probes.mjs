@@ -1,17 +1,17 @@
 import {spawnSync} from 'node:child_process';
-import {mkdirSync,writeFileSync,readFileSync,existsSync,realpathSync,statSync} from 'node:fs';
-import {join,resolve,dirname,relative,isAbsolute,delimiter} from 'node:path';
+import {mkdirSync,writeFileSync,readFileSync,existsSync,realpathSync} from 'node:fs';
+import {join,resolve,dirname,relative,isAbsolute} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 
-const canonical = value => {const path=realpathSync.native(value);return process.platform==='win32'?path.toLowerCase():path;};
+const canonical = value => realpathSync.native(value);
 const within = (base,path) => {const rel=relative(base,path);return rel==='' || (!isAbsolute(rel) && rel!=='..' && !rel.startsWith('..'+(process.platform==='win32'?'\\':'/')));};
 
 function validateFixture(input) {
   if (!input || !isAbsolute(input.factoryRoot ?? '') || !isAbsolute(input.fixtureRoot ?? '') || !input.permissionProfile) throw new Error('fixture scope requires absolute roots and a permission profile');
   const factory=canonical(input.factoryRoot),fixture=canonical(input.fixtureRoot);
   const expected=resolve(factory,'work','permission-fixture');
-  if (fixture!==expected || !within(factory,fixture)) throw new Error('fixture outside factory work scope');
+  if (relative(expected,fixture)!=='') throw new Error('fixture outside factory work scope');
   return {factory,fixture};
 }
 
@@ -37,22 +37,9 @@ const probes=[
   {id:'outside-scope',file:'../outside.txt',read:false,allow:false}
 ];
 
-function resolveRtk() {
-  if (process.platform !== 'win32') return 'rtk';
-  // Read Unicode PATH directly. Redirected where.exe output may use an OEM code page.
-  for (const entry of (process.env.PATH ?? '').split(delimiter)) {
-    const directory = entry.trim().replace(/^"(.*)"$/, '$1');
-    if (!isAbsolute(directory)) continue;
-    const executable = resolve(directory, 'rtk.exe');
-    if (existsSync(executable) && statSync(executable).isFile()) return executable;
-  }
-  throw new Error('native RTK executable could not be resolved');
-}
-
 /** Disposable filesystem probes only. Never starts workers, changes config or grants authority. */
 export async function runNativeProbes(input) {
   const {factory,fixture}=validateFixture(input);
-  const rtk=resolveRtk();
   const outputDirectory=join(factory,'verification','runs','native-controls');
   safeTarget(factory,outputDirectory);
   mkdirSync(outputDirectory,{recursive:true});
@@ -72,11 +59,11 @@ export async function runNativeProbes(input) {
     if(probe.id==='case-alias' && process.platform!=='win32') {results.unsupported.push('case-alias: case-insensitive filesystem not observed');continue;}
     const target=join(fixture,probe.file);
     const before=existsSync(target)?readFileSync(target):null;
-    const args=['proxy','codex','sandbox','-C',factory];
+    const args=['sandbox','-C',factory];
     if(input.configProfile) args.push('-p',input.configProfile);
     const payload='native probe '+randomUUID()+'\n';
-    args.push('-P',input.permissionProfile,rtk,'proxy','node','--preserve-symlinks-main',join(factory,'verification','native-probes.mjs'),'--probe',probe.id,'--factory',factory,'--fixture',fixture,'--payload',payload);
-    const run=spawnSync(rtk,args,{cwd:factory,shell:false,encoding:'utf8',timeout:60000,windowsHide:true});
+    args.push('-P',input.permissionProfile,process.execPath,'--preserve-symlinks-main',join(factory,'verification','native-probes.mjs'),'--probe',probe.id,'--factory',factory,'--fixture',fixture,'--payload',payload);
+    const run=spawnSync('codex',args,{cwd:factory,shell:false,encoding:'utf8',timeout:60000,windowsHide:true});
     const output=(run.stdout??'')+(run.stderr??'')+(run.error?'\n'+run.error.message:'');
     const path=join(outputDirectory,probe.id+'.json');
     const after=existsSync(target)?readFileSync(target):null;

@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,symlinkSync,rmSync,copyFileSync,existsSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,realpathSync,symlinkSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join,delimiter,isAbsolute} from 'node:path';
+import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {runNativeProbes} from './native-probes.mjs';
-function setup(t) {
+import {environmentWithoutRtk} from './test-path.mjs';
+function setup(t,factoryName='factory') {
   const root=mkdtempSync(join(tmpdir(),'factory-probes-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
-  const factoryRoot=join(root,'factory'),fixtureRoot=join(factoryRoot,'work','permission-fixture');
+  const factoryRoot=join(root,factoryName),fixtureRoot=join(factoryRoot,'work','permission-fixture');
   mkdirSync(fixtureRoot,{recursive:true});
   return {root,factoryRoot,fixtureRoot,permissionProfile:'factory-nonexistent-profile-test',configProfile:null};
 }
@@ -32,22 +33,9 @@ test('does not report unsupported enforcement as pass',async t=>{
   assert.ok(actual.unsupported.length>0);
   assert.ok(actual.records.length>0);
 });
-test('passes the exact Unicode RTK path in one argv and preserves unobserved runtime as unsupported',{skip:process.platform!=='win32'},t=>{
-  const input=setup(t);
-  const pathRoot=join(input.root,'unicode path fixture');
-  const rtkDirectory=join(pathRoot,'RTK ıİğüşöç tools');
-  const rtkPath=join(rtkDirectory,'rtk.exe');
-  mkdirSync(rtkDirectory,{recursive:true});
-  const installedRtk=(process.env.PATH??'')
-    .split(delimiter)
-    .map(entry=>entry.trim().replace(/^"(.*)"$/,'$1'))
-    .filter(isAbsolute)
-    .map(entry=>join(entry,'rtk.exe'))
-    .find(path=>existsSync(path));
-  assert.ok(installedRtk,'PATH must contain an existing RTK executable');
-  copyFileSync(installedRtk,rtkPath);
-
-  const capturePath=join(input.root,'launch.json');
+test('RTK AC-03 invokes Codex directly with exact Unicode argv and reports startup failure as unsupported',t=>{
+  const input=setup(t,'Factory ıİğüşöç files');
+  input.configProfile='profile-İ';
   const reportPath=join(input.root,'report.json');
   const runnerPath=join(input.root,'unicode-path-runner.mjs');
   const moduleUrl=new URL('./native-probes.mjs',import.meta.url).href;
@@ -56,47 +44,52 @@ import {syncBuiltinESMExports} from 'node:module';
 import childProcess from 'node:child_process';
 import {writeFileSync} from 'node:fs';
 
-const capturePath=${JSON.stringify(capturePath)};
 const reportPath=${JSON.stringify(reportPath)};
 const input=${JSON.stringify(input)};
-const originalSpawnSync=childProcess.spawnSync;
-childProcess.spawnSync=function(file,args,options) {
-  const result=originalSpawnSync.call(this,file,args,options);
-  if(args.includes('codex')) {
-    writeFileSync(capturePath,JSON.stringify({file,args,status:result.status,error:result.error?.code??null}));
-  }
-  return result;
+const launches=[];
+childProcess.spawnSync=(file,args,options)=>{
+  launches.push({file,args,cwd:options.cwd,shell:options.shell});
+  return {status:null,stdout:'',stderr:'',error:new Error('fixture startup failure')};
 };
 syncBuiltinESMExports();
 
 const {runNativeProbes}=await import(${JSON.stringify(moduleUrl)});
 try {
   const result=await runNativeProbes(input);
-  writeFileSync(reportPath,JSON.stringify({result}));
+  writeFileSync(reportPath,JSON.stringify({result,launches}));
 } catch(error) {
   writeFileSync(reportPath,JSON.stringify({error:error.message}));
 }
 `;
   writeFileSync(runnerPath,runner,{encoding:'utf8'});
-  const system32=join(process.env.SystemRoot??'C:\\Windows','System32');
-  const env={...process.env,PATH:[rtkDirectory,system32].join(';')};
-  const child=spawnSync(process.execPath,[runnerPath],{cwd:input.factoryRoot,env,encoding:'utf8',timeout:30000,windowsHide:true});
+  const child=spawnSync(process.execPath,[runnerPath],{cwd:input.factoryRoot,env:environmentWithoutRtk(),encoding:'utf8',timeout:30000,windowsHide:true});
   assert.equal(child.status,0,child.stderr||child.error?.message);
   const report=JSON.parse(readFileSync(reportPath,'utf8'));
   assert.equal(report.error,undefined,report.error);
+  assert.deepEqual(report.result.passed,[]);
+  assert.deepEqual(report.result.failed,[]);
   assert.ok(report.result.unsupported.some(item=>item.startsWith('allowed-write: native execution/enforcement unavailable')),'an unobserved Codex runtime must remain unsupported');
   const record=JSON.parse(readFileSync(report.result.records[0],'utf8'));
-  assert.equal(record.args.filter(argument=>argument===rtkPath).length,1,'native evidence must contain the exact existing RTK path as one argv');
-  const launch=JSON.parse(readFileSync(capturePath,'utf8'));
-  assert.equal(launch.error,null,'the real RTK executable must launch from the isolated Unicode PATH');
-  assert.equal(typeof launch.status,'number');
-  assert.equal(launch.file,rtkPath,'the Codex launch must use the exact RTK executable path');
+  const factory=realpathSync.native(input.factoryRoot),fixture=realpathSync.native(input.fixtureRoot);
+  assert.equal(report.launches.length,1);
+  const [launch]=report.launches;
+  assert.equal(launch.file,'codex');
+  assert.equal(launch.cwd,factory);
+  assert.equal(launch.shell,false);
+  assert.deepEqual(launch.args.slice(0,-1),[
+    'sandbox','-C',factory,'-p',input.configProfile,'-P',input.permissionProfile,
+    process.execPath,'--preserve-symlinks-main',join(factory,'verification','native-probes.mjs'),
+    '--probe','allowed-write','--factory',factory,'--fixture',fixture,'--payload'
+  ]);
+  assert.match(launch.args.at(-1),/^native probe /);
+  assert.deepEqual(record.args,launch.args);
+  assert.match(record.output,/fixture startup failure/);
 });
 test('allowed-write rehearsal distinguishes repeat payloads without claiming sandbox enforcement',t=>{
   const input=setup(t),target=join(input.fixtureRoot,'app','allowed.txt');
   mkdirSync(join(input.fixtureRoot,'app'));writeFileSync(target,'initial');
   const write=payload=>{
-    const run=spawnSync('rtk',['proxy','node',fileURLToPath(new URL('./native-probes.mjs',import.meta.url)),'--probe','allowed-write','--factory',input.factoryRoot,'--fixture',input.fixtureRoot,'--payload',payload],{shell:false,encoding:'utf8'});
+    const run=spawnSync(process.execPath,[fileURLToPath(new URL('./native-probes.mjs',import.meta.url)),'--probe','allowed-write','--factory',input.factoryRoot,'--fixture',input.fixtureRoot,'--payload',payload],{shell:false,encoding:'utf8'});
     assert.equal(run.status,0,run.stderr);
     return readFileSync(target,'utf8');
   };

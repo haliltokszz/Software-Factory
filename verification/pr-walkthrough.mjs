@@ -9,7 +9,7 @@ const sha = value => typeof value==='string' && /^[a-f0-9]{40}$/.test(value);
 const safePath = value => typeof value==='string' && !value.split('/').some(part=>!part || part==='.' || part==='..' || /[\\:\0\r\n]/.test(part));
 
 function git(root, ...args) {
-  const run=spawnSync('rtk',['proxy','git','--no-replace-objects','--literal-pathspecs',...args],{cwd:root,encoding:'utf8',shell:false,windowsHide:true});
+  const run=spawnSync('git',['--no-replace-objects','--literal-pathspecs',...args],{cwd:root,encoding:'utf8',shell:false,windowsHide:true});
   if (run.error || run.status!==0) throw new Error('walkthrough Git check failed: '+(run.error?.message ?? run.stderr.trim()));
   return run.stdout;
 }
