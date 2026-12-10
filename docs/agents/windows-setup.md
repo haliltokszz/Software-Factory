@@ -58,6 +58,12 @@ Codex'in projeyi güvenilir ve aktif görmesi, `.codex` katmanını yüklemesi v
 
 İlk doğrulama read-only `$factory durum` çağrısıdır. Managed iş için GitHub Issue, dondurulmuş iş paketi, doğrudan insan onayı, tam WIP/owner gözlemi, bağlı worktree/candidate ve native izin testleri gerekir. Örnekli test/ürün yazım bağları kanıtlanmadan test author veya implementer yazmaya başlamaz. Heartbeat ilk kurulumda PAUSED kalır. Bu rehber kendisi erişim, Issue, pilot, zamanlanmış iş veya yayın yetkisi yaratmaz.
 
+## RTK ve kısa teşhis çıktısı
+
+Windows native probu, `PATH` içindeki `rtk.exe` dosyasının mutlak yolunu Codex'e tek argüman olarak verir. Türkçe harfli bir `PATH` girdisi, `where.exe` çıktısı UTF-8 metin olarak çözümlendiğinde bozulabiliyordu. Çözümleme Windows `PATH` değerini doğrudan kullanır. RTK bulunamazsa prob durur. [Unicode yol regresyonu](../../verification/native-probes.test.mjs)
+
+RTK izinli bir teşhisi çalıştıramadığında, koordinatör alt ajana hangi alanları döndüreceğini baştan söyler. Örneğin test çalıştırmasında `exitCode`, başarılı ve başarısız test sayıları, ilk hata ve ham rapor yolu yeterlidir. Alt ajan mevcut komutu çalıştıran, sonucu yerelde işleyen ve yalnız bu alanları yazan bir script kullanır. Başarısızlıkta gerçek çıkış kodunu korur. Ham kanıt gerekiyorsa işin izinli kanıt dizinine yazılır ve özetten erişilir. Yönetilen kabul kontrolü onaylı argv ile yürütülür ve ham çıktı kaydı mevcut teslim sözleşmesine girer. [Code Mode](https://www.philschmid.de/code-mode) · [Teslim kanıtı](../../verification/delivery.md)
+
 ## Kayıtlı kaynaklar
 
 - `factory-policy.md` işletim kapıları ve mevcut sınırları kaydeder.

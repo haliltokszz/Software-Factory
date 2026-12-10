@@ -1,5 +1,17 @@
 # Factory acceptance
 
+## Pilot ön kabulü — 2026-12-10
+
+| Kapı | Güncel gözlem | Durum |
+| --- | --- | --- |
+| Codex proje keşfi | `0.174.0-alpha.17` app-server, etkin Factory proje katmanı ve üç izin profili, `factory` repo skill’i etkin, çalışma alanı hata sayısı 0. | Yapılandırma ve skill keşfi PASS. |
+| Windows native yazım | `windowsSandbox/readiness` → `updateRequired`. Atanmış fixture profili `allowed-write` child komutuna ulaşmadı. Resmî `windowsSandbox/setupStart` tamamlandı ve `success: false` döndü. Tanı `app runtime provisioning service is unavailable; refusing helper fallback`. Son hazırlık durumu `updateRequired`. | Windows yürütme BLOCKED. QA ve implementer kapsamları, rol seçimi, loopback ve görev sahipliği bu çalışmada doğrulanamadı. |
+| Factory GitHub kuyruğu | Yetkili `gh` GET başarılı, açık Issue sayısı 0. `has_issues` etkin. Beş triage etiketi mevcut. `factory:*` ve `cto:*` yaşam döngüsü etiketleri yok. | Okuma PASS. Yönetilen Issue yazımı ve yazıp geri okuma bekliyor. |
+| Factory `main` | Uzak `main` `9d4fce23526346d2e1b38c6c80972ff1858a7ef7`. `protected: false`, klasik koruma endpoint'i `404 Branch not protected`, ruleset listesi boş. | Uzak dal koruması BLOCKED. |
+| ChronoPlan pilot davranışı | Uzak `main` içindeki hedef fonksiyonun doğrulanmış Git blob’u yerelde çalıştı. Geçersiz üç `q` varyantı RED, geçerli üç senaryo geçti. | Hazırlık kanıtı var. Canlı Issue, QA freeze, aday ve GREEN bekliyor. [Pilot taslağı](../docs/agents/pilot.md) |
+
+Yeniden giriş noktası, Codex masaüstü çalışma zamanında provisioning hizmeti erişilebilirken `windowsSandbox/readiness` ve fixture profilini yeniden doğrulamaktır. Ardından job’a özel QA/implementer yazım sınırları ve native sahiplik sınanır. Uzak tarafta Factory için seçilecek koruma ve Issue yaşam döngüsü ayrı canlı değişikliklerdir. ChronoPlan `main` push’u VPS yayını tetiklediği için pilot feature dalı ve CTO 3 akışı kullanır.
+
 ## Spec/TDD closeout — 2026-11-27
 
 This snapshot describes the current main checkout. Subsequent sections preserve earlier observations.

@@ -1,8 +1,31 @@
 # ChronoPlan landing için pilot hazırlığı
 
-**Durum: Hazırlık tamam. Yönetilen pilot başlamadı.** Bu not yerel ve uzak durumun salt okunur görüntüsüdür. Yeni Issue, iş paketi, native görev, çalışma dalı veya ürün değişikliği oluşturulmadı.
+**Durum: RED adayı hazır. Yönetilen pilot bekliyor.** Ürün davranışı aşağıdaki uzak adaydan alınan gerçek fonksiyonla yerelde tekrar üretildi. Yönetilen Issue, CTO 2 paketi, ürün dalı ve native görev henüz kurulmadı.
 
-## Önerilen düşük riskli aday
+## 10 Aralık 2026 · Markdown kalite değeri
+
+Güncel uzak `main` SHA’sı `b301a3c6d70761d0cd60f0aedcc7126b269a58b6`. Yerel `origin/main` hâlâ `7a546684049d5df5eac36e99cbc5e52dd3cd5e73` gösteriyor. Pilot açıldığında uzak SHA’yı yeniden doğrula. Bu gözlem, güncel uzak SHA’ya sabitlenmiş `lib/markdown-request.ts` blob’u `7c25f32803154e177bbcae628f2bf951c20e893f` üzerinden yapıldı. [Karar fonksiyonu](https://github.com/Pixalco/HabitAI-LandingPage/blob/b301a3c6d70761d0cd60f0aedcc7126b269a58b6/lib/markdown-request.ts)
+
+`prefersMarkdown(accept: string)` kalite değerini `Number(...)` ile okuyor. RFC 9110 §12.4.2 yalnız `0` ile `1` arasında tanımlı ondalık sözdizimine izin veriyor. Ürün için önerilen karar, açıkça geçersiz bir ağırlık taşıyan medya girdisini isteğin kalanını koruyarak atlamak. RFC grameri sapmayı gösteriyor. Geçersiz medya girdisinin nasıl ele alınacağı pilotun ürün kararıdır. [RFC 9110 §12.4.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-12.4.2)
+
+| `Accept` örneği | Pilotun beklediği seçim | Gerçek fonksiyonun seçimi |
+| --- | --- | --- |
+| `text/markdown;q=1e0, text/html;q=0.8` | HTML | Markdown · RED |
+| `text/markdown;q=0.9999, text/html;q=0.8` | HTML | Markdown · RED |
+| `text/markdown;q=+1, text/html;q=0.8` | HTML | Markdown · RED |
+| `TEXT/MARKDOWN; q=0.900, text/html;q=0.5` | Markdown | Markdown |
+| `text/markdown;q=0.8, text/html;q=0.8` | Markdown | Markdown |
+| `text/markdown;q=0.5, text/html;q=0.8` | HTML | HTML |
+
+**AC-01** — Bir `Accept` medya girdisinde söz dizimi geçersiz bir `q` değeri bulunursa karar fonksiyonu bu girdiyi atlar ve kalan geçerli girdilerden yanıt biçimini seçer.
+
+**AC-02** — Geçerli `q` değerleri varsa karar fonksiyonu mevcut önceliği uygular. Eşit ve pozitif ağırlıkta açık `text/markdown` tercih edilir. Açık HTML tercihi daha yüksekse HTML seçilir.
+
+Karar sahibi `prefersMarkdown(accept: string)`. `middleware(request: NextRequest)` kamuya açık sayfa GET/HEAD isteklerinde bunu kullanır ve `GET(request: Request)` Markdown üretmeden önce tekrar kontrol eder. Mevcut smoke, geçerli ağırlıkları ve `HEAD` davranışını kapsıyor. Bozuk `q` varyantları için dar Node testi önerilir. Native QA ve ürün yazımı kanıtlandıktan sonra test yolu CTO 2’de dondurulur. Ürün değişikliği için hedef `lib/markdown-request.ts`. Mevcut son aday kontrolü `rtk proxy npm run verify`. Bu çalışmada yalnız karar fonksiyonu yürütüldü. [Middleware](https://github.com/Pixalco/HabitAI-LandingPage/blob/b301a3c6d70761d0cd60f0aedcc7126b269a58b6/middleware.ts) · [Endpoint](https://github.com/Pixalco/HabitAI-LandingPage/blob/b301a3c6d70761d0cd60f0aedcc7126b269a58b6/app/api/markdown/route.ts) · [Mevcut smoke](https://github.com/Pixalco/HabitAI-LandingPage/blob/b301a3c6d70761d0cd60f0aedcc7126b269a58b6/scripts/verify-markdown-negotiation.mjs)
+
+Güncel `deploy.yml`, `main` push’unda VPS yayınını tetikliyor. Pilotun yerel test ve PR adayı feature dalına bağlıdır. Windows sandbox servis durumu, Factory GitHub etiketleri ve dal koruması [kabul kaydında](../../verification/acceptance.md#pilot-ön-kabulü--2026-12-10) yer alır. [Yayın workflow’u](https://github.com/Pixalco/HabitAI-LandingPage/blob/b301a3c6d70761d0cd60f0aedcc7126b269a58b6/.github/workflows/deploy.yml)
+
+## 27 Kasım’daki ilk aday incelemesi
 
 ChronoPlan landing'de mevcut HTML/Markdown `Accept` uzlaşmasının davranış testleri. Ürün bu özelliği `main`e taşımış ve bunun için `scripts/verify-markdown-negotiation.mjs` sağlamış. İlgili saf karar fonksiyonu `lib/markdown-request.ts` içindeki `prefersMarkdown` ve URL sınırı `isMarkdownPage`. Mevcut script sitemap'teki HTML ve Markdown yanıtlarını, içerik başlıklarını, `Vary`, bazı kalite değerleri, `HEAD`, 404 ve özel dosyaları gözlemler.
 

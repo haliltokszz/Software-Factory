@@ -6,14 +6,16 @@
 
 ## Hızlı başlangıç
 
-**Gerekenler:** Codex, Git, Node.js ve `rtk`. Repoyu klonla, ardından işletim sistemine uygun komutu çalıştır.
+Codex masaüstü uygulamasını kur ve kendi hesabınla oturum aç. Terminalde Git, Node.js 24 LTS veya üstü ve `rtk` bulunmalı. [Codex](https://openai.com/codex/) · [Git](https://git-scm.com/install/) · [Node.js](https://nodejs.org/en/download) · [RTK kurulum rehberi](https://www.rtk-ai.app/docs/getting-started/installation/)
+
+RTK eksikse Windows’ta `winget install rtk-ai.rtk`, Homebrew bulunan macOS veya Linux’ta `brew install rtk` çalıştır. Ardından yeni bir terminal aç ve `rtk --version` ile kurulumu doğrula.
 
 **Windows · PowerShell**
 
 ```powershell
 git clone https://github.com/haliltokszz/Software-Factory.git
 cd Software-Factory
-.\scripts\setup.ps1
+.\scripts\setup.ps1 --verify
 ```
 
 **macOS · Linux**
@@ -21,10 +23,10 @@ cd Software-Factory
 ```sh
 git clone https://github.com/haliltokszz/Software-Factory.git
 cd Software-Factory
-sh scripts/setup.sh
+sh scripts/setup.sh --verify
 ```
 
-Kurulum betiği checkout’u, repo dosyalarını ve proje kaydının yapısını kontrol eder. Matt Pocock yapılandırması repoda hazır gelir. Bağımlılık kurulumu ve izin değişiklikleri makine sahibinin denetiminde kalır. PowerShell betik çalıştırmayı engelliyorsa aynı kontrolü doğrudan `node scripts/setup.mjs` ile çalıştırabilirsin. [Makineye uyarlama rehberi](docs/agents/windows-setup.md)
+Betik repo dosyalarını ve proje kaydını kontrol eder, ardından yerel testleri çalıştırır. Matt Pocock’un Issue, triage ve domain ayarları repoda hazır gelir. PowerShell betik çalıştırmayı engelliyorsa aynı kontrol için `node scripts/setup.mjs --verify` komutunu kullan. [Makineye uyarlama rehberi](docs/agents/windows-setup.md)
 
 **Repo klasörünü Codex’te aç, yeni bir sohbet başlat ve şunu yaz:**
 
@@ -34,8 +36,13 @@ $factory durum
 
 Bu komut kayıtlı projeleri, mevcut kanıtı ve bekleyen kararları gösteren salt okunur bir durum raporu verir. İlk rapor için GitHub Issue gerekmez. Skill listesinde `factory` görünmezse yeni sohbet aç veya [.agents/skills/factory/SKILL.md](.agents/skills/factory/SKILL.md) dosyasını okuyarak durum raporu vermesini iste.
 
+- `$factory-agent-delegation` bir iş rolü için Codex, Antigravity veya Claude Code rotası önerir. [Yönlendirme skill’i](.agents/skills/factory-agent-delegation/SKILL.md)
+- `$factory-shared-skills` bir skill’in hangi istemcide keşfedildiğini ve hangi araç veya hook’a ihtiyaç duyduğunu kontrol etmek için plan hazırlar. [Ortak skill rehberi](.agents/skills/factory-shared-skills/SKILL.md)
+
+İki komut da operatör için plan üretir. İlk Antigravity pilotunun kapsamı ve CLI doğrulama adımları sağlayıcı planında yer alır. [Sağlayıcı planı](docs/research/2026-12-10-factory-provider-routing.md)
+
 > [!IMPORTANT]
-> Farklı bir makinede yönetilen iş başlatmadan önce [proje kaydını](projects.json) ve [Codex izin profillerini](.codex/config.toml) gerçek checkout yollarına göre doğrula. Kurulum betiğinin başarısı repo hazırlığını gösterir. Yönetilen yazım ve ürün yayını için ayrı kabul gerekir.
+> Farklı bir makinede yönetilen iş başlatmadan önce [proje kaydını](projects.json) ve [Codex izin profillerini](.codex/config.toml) kendi checkout yollarına göre uyarlayıp doğrula. Ayrı bir Factory kullanacaksan kendi GitHub deponu hem proje kaydında hem de [Issue takip ayarlarında](docs/agents/issue-tracker.md) tanımla. Yerel testler repo kurulumunu doğrular. Yönetilen yazım ve ürün yayını için [çalışma zamanı kabulü](verification/acceptance.md) gerekir.
 
 ## İş akışı
 
@@ -92,7 +99,7 @@ Native probe testleri ayrı yürütülür. [Probe sonuçları ve ortam sınırla
 | --- | --- |
 | `$factory durum`, ilk değerlendirme, kapsam taslağı, yerel test ve teslim doğrulaması | Gerçek rol seçimi, QA ve ürün yazım izinlerinin ayrımı, görev sahipliği, Issue/PR yazımı ve zamanlanmış otomasyon |
 
-İlk gözetimli pilot adayı ChronoPlan landing’in mevcut Markdown davranışı. Kapsam, gerekli ürün kanıtı ve canlı kabul koşulları pilot hazırlığında kayıtlı. [Pilot hazırlığı](docs/agents/pilot.md) · [Kabul kaydı](verification/acceptance.md) · [Heartbeat taslağı](automation/heartbeat.md)
+İlk gözetimli pilot adayı ChronoPlan landing’in `Accept` kalite değerlerini işlemesi. Tekrar üretim ve canlı kabul koşulları kayda alındı. [Pilot hazırlığı](docs/agents/pilot.md) · [Kabul kaydı](verification/acceptance.md) · [Heartbeat taslağı](automation/heartbeat.md)
 
 <details>
 <summary>Dosya ve rapor rehberi</summary>

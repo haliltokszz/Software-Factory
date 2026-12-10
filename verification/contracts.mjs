@@ -1,5 +1,8 @@
-import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {lstatSync, readFileSync, realpathSync, statSync} from 'node:fs';
+import {extname, isAbsolute, parse, relative, resolve, sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {isDeepStrictEqual} from 'node:util';
 
 /** @typedef {{ok:boolean, errors:string[]}} Validation */
 const stages = new Set(['intake','research','needs-investment','design','needs-design','ready','building','verifying','reviewing','needs-release','measuring','done','blocked','parked','stopped']);
@@ -104,6 +107,132 @@ export function validateWorkRecord(record, registry) {
   return result(errors);
 }
 
+function readJobFile(jobDirectory, path, label) {
+  if (!relativePath(path)) throw new Error(`${label} path must be relative to the job directory`);
+  let canonicalPath;
+  try {
+    canonicalPath=realpathSync.native(resolve(jobDirectory,...path.split(/[\\/]/)));
+  } catch {
+    throw new Error(`${label} file is missing or unreadable: ${path}`);
+  }
+  const withinJob=relative(jobDirectory,canonicalPath);
+  if (!withinJob || !relativePath(withinJob)) throw new Error(`${label} path must resolve inside the job directory: ${path}`);
+  if (!statSync(canonicalPath).isFile()) throw new Error(`${label} must be a regular file: ${path}`);
+  return readFileSync(canonicalPath);
+}
+
+function readScopeFence(scopeText, name) {
+  const invalidFence=`scope must contain exactly one complete top-level ${name} JSON fence`;
+  let open, body;
+  for (const line of scopeText.split(/\r\n|\n|\r/)) {
+    const fence=/^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (open) {
+      if (fence && fence[1][0]===open.marker[0] && fence[1].length>=open.marker.length && /^[ \t]*$/.test(fence[2])) {
+        if (open.lines) body=open.lines.join('\n');
+        open=undefined;
+      } else {
+        open.lines?.push(line);
+      }
+      continue;
+    }
+    if (!fence || (fence[1][0]==='`' && fence[2].includes('`'))) continue;
+    const isTarget=fence[2].trim()===name;
+    if (isTarget && body!==undefined) throw new Error(invalidFence);
+    open={marker:fence[1],lines:isTarget ? [] : undefined};
+  }
+  if (body===undefined) throw new Error(invalidFence);
+  return body;
+}
+
+function readApprovedScope(work, scopePath, approvedScopeHash) {
+  if (!hash(approvedScopeHash,64) || work.scopeHash!==approvedScopeHash) throw new Error('approved scope hash does not match the work record');
+  if (!lstatSync(scopePath).isFile()) throw new Error('scope path is not a regular file');
+  const scope=readFileSync(scopePath);
+  if (createHash('sha256').update(scope).digest('hex')!==approvedScopeHash) throw new Error('scope bytes do not match the approved hash');
+  return scope.toString('utf8');
+}
+
+export function readApprovedChecks(work, scopePath, approvedScopeHash) {
+  const fence=readScopeFence(readApprovedScope(work,scopePath,approvedScopeHash),'factory-checks');
+  let checks;
+  try {
+    checks=JSON.parse(fence);
+  } catch {
+    throw new Error('factory-checks fence contains invalid JSON');
+  }
+  if (!Array.isArray(checks) || !isDeepStrictEqual(checks,work.checks)) throw new Error('frozen factory-checks do not match the WorkRecord checks');
+  return checks;
+}
+
+export function readApprovedWalkthrough(work, scopePath, approvedScopeHash) {
+  const fence=readScopeFence(readApprovedScope(work,scopePath,approvedScopeHash),'factory-walkthrough');
+  try {
+    return JSON.parse(fence);
+  } catch {
+    throw new Error('factory-walkthrough fence contains invalid JSON');
+  }
+}
+
+/** Check report bytes against references independently recorded by the coordinator. */
+export function verifyReviewReports(work, testSurfaceSha256, references) {
+  const axes=['spec','coding'];
+  if (!object(references) || Object.keys(references).length!==axes.length || !axes.every(axis=>Object.hasOwn(references,axis))) {
+    throw new Error('separate Spec and Coding review report references are required');
+  }
+  for (const axis of axes) {
+    const reference=references[axis];
+    if (!object(reference) || !text(reference.path) || !isAbsolute(reference.path) || !hash(reference.sha256,64)) {
+      throw new Error(`${axis} review requires an absolute report path and trusted SHA-256`);
+    }
+    if (!lstatSync(reference.path,{throwIfNoEntry:false})?.isFile()) throw new Error(`${axis} review report must be a regular file`);
+    const bytes=readFileSync(reference.path);
+    if (createHash('sha256').update(bytes).digest('hex')!==reference.sha256) {
+      throw new Error(`${axis} review report bytes do not match the checkpoint SHA-256`);
+    }
+    let report;
+    try {
+      report=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    } catch {
+      throw new Error(`${axis} review report must contain valid UTF-8 JSON`);
+    }
+    if (!object(report) || report.axis!==axis || report.decision!=='pass') throw new Error(`${axis} review pass decision is missing`);
+    if (!sameIssue(report.issue,work.issue) || report.packageVersion!==work.packageVersion || report.scopeHash!==work.scopeHash) {
+      throw new Error(`${axis} review does not match the approved work package`);
+    }
+    if (report.testSurfaceSha256!==testSurfaceSha256) throw new Error(`${axis} review does not match the frozen QA manifest`);
+    if (!candidatesEqual(report.candidates,work.candidates)) throw new Error(`${axis} review does not match the current candidate set`);
+  }
+}
+
+function validateDesign(record, input) {
+  try {
+    if (!object(input)) throw new Error('design verification input must be an object');
+    const {jobDirectory, scopePath, approvedScopeHash}=input;
+    if (!hash(approvedScopeHash,64) || approvedScopeHash!==record.scopeHash) throw new Error('approved scope SHA-256 must match the work record');
+    if (!text(jobDirectory) || !isAbsolute(jobDirectory) || (sep==='\\' && /^[\\/]$/.test(parse(jobDirectory).root))) throw new Error('jobDirectory must be an absolute path');
+    const canonicalJob=realpathSync.native(jobDirectory);
+    if (!statSync(canonicalJob).isDirectory()) throw new Error('jobDirectory must be a directory');
+    const scope=readJobFile(canonicalJob,scopePath,'scope');
+    if (createHash('sha256').update(scope).digest('hex')!==approvedScopeHash) throw new Error('scope SHA-256 does not match the approved bytes');
+
+    const fence=readScopeFence(scope.toString('utf8'),'factory-design');
+    let design;
+    try {
+      design=JSON.parse(fence);
+    } catch {
+      throw new Error('factory-design fence contains invalid JSON');
+    }
+    if (!object(design) || !sameIssue(design.issue,record.issue) || design.packageVersion!==record.packageVersion) throw new Error('factory-design Issue or package version mismatch');
+    if (!relativePath(design.path) || extname(design.path)!=='.html') throw new Error('factory-design path must be a job-relative .html file');
+    if (!hash(design.sha256,64)) throw new Error('factory-design SHA-256 must be 64 lowercase hex digits');
+    const bytes=readJobFile(canonicalJob,design.path,'design');
+    if (createHash('sha256').update(bytes).digest('hex')!==design.sha256) throw new Error('design SHA-256 does not match the approved bytes');
+    return result([]);
+  } catch (error) {
+    return result([`design verification blocked: ${error.message}`]);
+  }
+}
+
 /** Context comes from current native human messages and runtime observations, never Issue JSON. */
 export function validateReadiness(record, context) {
   if (!object(context)) return result(['readiness context missing']);
@@ -112,8 +241,9 @@ export function validateReadiness(record, context) {
   const errors=[];
   if (!['ready','building','verifying','reviewing'].includes(record.stage)) errors.push('work is not in an executable stage');
   const approvals=Array.isArray(context.humanConfirmedApprovals)?context.humanConfirmedApprovals:[];
-  const approved=record.approvals.some(a=>a.gate===2 && approvals.some(h=>object(h) && h.gate===2 && sameIssue(h.issue,a.issue) && h.packageVersion===a.packageVersion && h.scopeHash===a.scopeHash && h.humanMessageRef===a.humanMessageRef && candidatesEqual(h.candidates,a.candidates) && h.environment===null));
+  const approved=approvals.find(h=>object(h) && h.gate===2 && h.environment===null && record.approvals.some(a=>a.gate===2 && sameIssue(h.issue,a.issue) && h.packageVersion===a.packageVersion && h.scopeHash===a.scopeHash && h.humanMessageRef===a.humanMessageRef && candidatesEqual(h.candidates,a.candidates)));
   if (!approved) errors.push('matching direct human gate 2 approval missing');
+  else errors.push(...validateDesign(record,{jobDirectory:context.jobDirectory,scopePath:context.scopePath,approvedScopeHash:approved.scopeHash}).errors);
   for (const field of ['dependenciesComplete','planComplete','nativeControlsVerified']) if (context[field]!==true) errors.push(field+' is not verified');
   if (!Array.isArray(context.activePackages) || context.activePackages.some(x=>!sameIssue(x,record.issue)) || context.activePackages.length>1) errors.push('another package is active or WIP is unknown');
   if (!['begin','repair','infra-retry'].includes(context.requestedAction)) errors.push('invalid requested action');
@@ -151,11 +281,15 @@ export function validateEvidence(record, expected) {
 function main() {
   try {
     const args=process.argv.slice(2);
-    if (args[0]!=='--registry' || !args[1] || ![2,4].includes(args.length) || (args.length===4 && args[2]!=='--work')) throw new Error('usage: --registry <json> [--work <json>]');
+    const checkDesign=args.length===6;
+    if (args[0]!=='--registry' || !args[1] || ![2,4,6].includes(args.length) || (args.length>2 && args[2]!=='--work') || (checkDesign && (args[4]!=='--design-ready' || !args[5]))) throw new Error('usage: --registry <json> [--work <json> [--design-ready <input.json>]]');
     const registry=JSON.parse(readFileSync(args[1],'utf8'));
-    const validation=args.length===4 ? validateWorkRecord(JSON.parse(readFileSync(args[3],'utf8')),registry) : validateRegistry(registry);
-    if (!validation.ok) {console.error(validation.errors.join('\n'));process.exitCode=1;return;}
-    console.log(args.length===4?'work structurally valid; no execution authority granted':'registry valid');
+    const work=args.length>2 ? JSON.parse(readFileSync(args[3],'utf8')) : undefined;
+    let validation=args.length>2 ? validateWorkRecord(work,registry) : validateRegistry(registry);
+    if (validation.ok && checkDesign) validation=validateDesign(work,JSON.parse(readFileSync(args[5],'utf8')));
+    if (!validation.ok) {console.error((checkDesign?'BLOCKED: ':'')+validation.errors.join('\n'));process.exitCode=1;return;}
+    if (checkDesign) console.log('design binding verified; no execution authority granted');
+    else console.log(args.length===4?'work structurally valid; no execution authority granted':'registry valid');
   } catch (error) {console.error(error.message);process.exitCode=2;}
 }
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) main();

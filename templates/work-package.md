@@ -13,6 +13,19 @@ Compare 2–3 approaches; recommendation and reason:
 
 Architecture / state ownership / data flow / errors / UX states:
 
+Prepare a rendered HTML design with `diagram-design`. Show HLD, LLD, the decision owner, actual method signatures, affected callers, and examples of accepted and rejected input/output. Open the rendered file for CTO 2 review. Store it in the job directory alongside this scope file.
+
+Freeze one top-level `factory-design` block. Use the full Issue identity, current package version, job-relative `.html` path and lowercase SHA-256 of the raw HTML bytes.
+
+```factory-design
+{
+  "issue": { "repository": "owner/repository", "number": 1 },
+  "packageVersion": "1",
+  "path": "design.html",
+  "sha256": "<64 lowercase hex characters>"
+}
+```
+
 Allowed repository-relative files/directories (no absolute paths or ..):
 
 Acceptance table: stable id (`AC-01`) | EARS requirement | scenario ids | check ids | expected result / failure signal
@@ -25,6 +38,17 @@ Freeze one `factory-checks` block below. Replace the empty list with exact WorkR
 
 ```factory-checks
 []
+```
+
+For a local test walkthrough, freeze one `factory-walkthrough` block. Use the planned PR merge base per repo and list every acceptance ID from the table with its approved required test check and exact stable pass line. A single test command may cover multiple acceptance IDs. Choose a reporter that prints the named test and its result on a stable line. The example uses TAP for a scoped Node test.
+
+```factory-walkthrough
+{
+  "baseShas": { "app": "<40 lowercase hex characters>" },
+  "acceptance": [
+    { "acceptanceId": "AC-01", "checkId": "unit", "passLine": "ok 1 - AC-01 clamps the focus duration" }
+  ]
+}
 ```
 
 Dependencies / access / release trigger / rollback constraints:

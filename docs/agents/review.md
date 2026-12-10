@@ -9,6 +9,12 @@ Use one fresh read-only reviewer on the exact candidate set. Read the approved s
 
 Record a separate `pass` or `blocked` decision and raw report SHA256 for each axis. Bind both to Issue, package version, scope hash, acceptance IDs, applicable source digests and the same exact candidate set. Recompute report digests from actual bytes. Changes to inputs or the candidate invalidate affected decisions. Both decisions must pass before CTO 3. They carry no release approval.
 
+Save one UTF-8 JSON report per axis. Include `axis` (`spec` or `coding`), `decision`, `issue` (`repository` and `number`), `packageVersion`, `scopeHash`, `testSurfaceSha256`, and `candidates` (each with `repoId`, `sha`, and `artifactId`). Include acceptance IDs, product instruction digests, findings and disposition in the same report. The coordinator saves a separate path and raw hash for each report when it receives the review. The [delivery CLI](../../verification/delivery.md#teslim-kanıtını-doğrula) reads the files, validates the two pass decisions against the approved work and verified QA manifest, and checks the checkpoint hashes. Keep reporter provenance and the current candidate observation in the same Issue checkpoint.
+
+Before CTO 3, use the [PR evidence template](../../templates/pull-request.md) to check the review views against the candidate diff, open the evidence links with the intended review audience’s access, and verify required UI screenshots against the candidate and acceptance IDs. Record missing, stale or inaccessible evidence as a blocking finding.
+
+For each local test, review the raw diff and test report before giving the Spec and Coding decisions. After both decisions are recorded, compare the output of `validate-delivery.mjs --walkthrough` with the PR rows before CTO 3. Confirm the frozen merge base matches the PR comparison and the approved inventory covers the EARS table. Verify that each selected changed line makes the stated behavior possible and each result identifies the relevant test that ran on the candidate.
+
 ## Two lenses in the same pass
 
 Load the installed `ponytail:ponytail-review` and `code-simplification` skills when available. The project checklist below is the durable review contract; report which skills were actually read and any unavailable source. Do not widen permissions to load a plugin, assume a versioned cache path, install a package or claim runtime enforcement from this wiring. Skill-specific output/commit/refactor suggestions do not override Turkish output, read-only ownership or Factory gates.
